@@ -1,0 +1,16 @@
+-- Problem: 
+--  The "When-else" statement is more flexible in its choices of selecting conditions, such as the following example from Chapter, Fig. 2.4. Describe the same circuit with "With-select-when" statement.
+--
+--    A <= "00" when b=c else              
+--         "01" when e=f else 
+--         "11;
+-- 
+-- Answer:
+--
+--    With A select 
+--        A <= "00" when b=c, 
+--          <= "01" when e=f, 
+--          <= "11" when others;
+--
+--
+--

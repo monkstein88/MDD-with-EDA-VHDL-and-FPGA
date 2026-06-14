@@ -1,0 +1,6 @@
+ Question/Problem: 
+ The serial-to-parallel data conversion in keyboard interfacE: "keyboard.vhd" uses an integer as the index: "rxbuf(index) <= ps2data". This description creates a large multiplexer structure as seen in Fig.5.6. Often shift register is used 
+ to convert serial data to parallel data. Modify "keyboard.vhd" using a shift register. Compare the circuit after compilation to that shown in Fig.5.6. 
+ 
+ Solution/Answer:
+ 

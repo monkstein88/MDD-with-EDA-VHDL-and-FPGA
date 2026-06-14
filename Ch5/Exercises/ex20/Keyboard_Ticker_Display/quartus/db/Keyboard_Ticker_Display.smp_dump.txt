@@ -1,0 +1,15 @@
+
+State Machine - |Keyboard_Ticker_Display|TICKER
+Name TICKER.shift2 TICKER.shift1 TICKER.init2 TICKER.init1 
+TICKER.init1 0 0 0 0 
+TICKER.init2 0 0 1 1 
+TICKER.shift1 0 1 0 1 
+TICKER.shift2 1 0 0 1 
+
+State Machine - |Keyboard_Ticker_Display|SV
+Name SV.rdy2 SV.ack1 SV.chk2 SV.chk1 SV.rdy1 
+SV.rdy1 0 0 0 0 0 
+SV.chk1 0 0 0 1 1 
+SV.chk2 0 0 1 0 1 
+SV.ack1 0 1 0 0 1 
+SV.rdy2 1 0 0 0 1 

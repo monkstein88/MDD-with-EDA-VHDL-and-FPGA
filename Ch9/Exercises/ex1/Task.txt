@@ -1,0 +1,2 @@
+The PS/2 mouse interface has been designed to provide "mouse_x" and "mouse_y" as the on-screen coordinate of the mouse position. However, we may modify the design so that "mouse_x" and "mouse_y" are simply movement data in the 9-bit signed number format.
+(a) Modify the mouse interface accordingly; and (b) modify the host FSM accordingly so the movement data is used to update the on-screen coordinate.

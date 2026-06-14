@@ -1,0 +1,18 @@
+-- Problem: 
+-- Design a procedure to swap two "std_logic_vector" type inputs: A and B. Upon return, the old content of A is the new content of B, and vice versa.
+--
+--
+-- Answer:
+-- 
+-- Procedure PARITY (
+--    signal A : buffer std_logic_vector; 
+--    signal B : buffer std_logic_vector
+-- ) Is
+-- Begin 
+--   Process Is
+--      A <= B;
+--      B <= A;
+--   End Process;
+-- End Procudure PARITY;
+--
+-- 

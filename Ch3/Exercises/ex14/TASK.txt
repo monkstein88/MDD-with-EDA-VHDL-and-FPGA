@@ -1,0 +1,5 @@
+- Question:
+ Modify the circuit in Problem 12 so it rotates right instead of left. Draw the schematic first and then use the VHDL code to describe it. Completes the VHDL and compile the design in Quartus II. Use the RTL viewer to compare the 
+ circuit created by the compiler and the schematic drawn. 
+ 
+- Answer: 

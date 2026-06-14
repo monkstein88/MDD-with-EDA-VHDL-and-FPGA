@@ -1,0 +1,31 @@
+- Question:
+ In the following counter design, the frequency of CLOCK is 20 MHz. 
+ 
+  +---------------------------------------------------+
+  | signal count: unsigned(3 downto 0);               | 
+  | ...                                               | 
+  | Counter_Test_1: PROCESS(clock, reset)             |
+  |    variable loopcount: integer range 0 to 30;     |
+  | BEGIN                                             |
+  |    if(reset = '1') then                           |
+  |       loopcount := 0; count <= "0000";            |
+  |    elsif(clock'event AND clock='1') then          |
+  |       if(loopcount >= 29) then                    |
+  |          loopcount := 0;                          |
+  |          count <= count + 1;                      |
+  |       else                                        |
+  |          loopcount := loopcount + 1;              |
+  |    end if;                                        |
+  | END PROCESS;                                      |
+  +---------------------------------------------------+
+  
+     a. What is the frequency of count(0) ? 
+        __________________________ Hz 	 
+
+     b. What is the frequency of count(3) ?
+        __________________________ Hz   
+		
+	 c. What is the duty cycle of count(1) ?
+        __________________________ % 
+		
+- Answer: 

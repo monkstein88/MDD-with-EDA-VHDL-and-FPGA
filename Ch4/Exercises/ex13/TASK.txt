@@ -1,0 +1,4 @@
+- Question:
+  Modify the 4-digit BCD counter, as found in section 4.3.2, such that it will count down not count up. 
+  
+- Answer: 

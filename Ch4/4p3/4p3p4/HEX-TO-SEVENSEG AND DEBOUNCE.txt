@@ -1,0 +1,2369 @@
+-- 4. DESIGN OF DIGITAL SYSTEMS 
+-- 
+-- This chapter introduces a method to design digital systems. Even though the design examples in this chapter are not yet very complex, we intentionally use the term "digital systems" to distinguish them from the conventional "digital circuits". 
+-- A digital system is built from RTL components and has at least two FSMs interacting wit each other. Furthermore a digital system actually exhibits complex behavior to fulfill the application requirements. The method of designing a digital 
+-- system can be summarized as follows: 
+--
+-- 1. Analyzing application/problem specifications and an examining hardware
+-- resource constraints to form an initial design idea.
+--
+-- 2.  Use a functional block diagram to depict how the major blocks of the digital
+-- system are connected and interacted with each others.
+--
+-- 3. Use a flowchart or a state diagram to clearly define the behavior of each FSM.
+-- Use high-level pseudo-codes if the behaviour is too complex for state diagrams.
+--
+-- 4, Use the VHDL codes to describe the system hierarchically by describing the
+-- major blocks of the digital system first.
+--
+-- 5. Use the EDA tool to synthesize the VHDL codes. Then make sure that the EDA
+-- tool produces the hardware as designed.
+--
+-- 6. Use a FPGA development board such as one of the Terasic's DE boards to
+-- realize the design and verify the functionalities of the digital system in
+-- real-life environment.
+--
+-- This method will be used throughout the rest of this book. Nevertheless, each design example is unique and may or may not employ all of the steps mentioned above. 
+--
+-- 4.1. Digital System Modeling
+--
+-- The first step in designing a complex digital system is to model the design and work out the solution to the given problem or design specificaitons. We will use a functional block diagram to illustrate how RTL components are 
+-- connected; especially the signal flow direction between components. As for the FSM, we will use the state diagram or the flowchart to depict the state transition or circuit behavior. This section will define the graphical 
+-- elements typically used in these modeling methods. 
+--
+-- 4.1.1. FUNCTIONAL BLOCK DIAGRAMS 
+--
+-- The functional block diagrams are literally made out of blocks that represent RTL components, FSMs or other digital circuits. The blocks are areas enclosed by straight lines and thus may have many sides; although we usually 
+-- like to use squares and rectangels. Table 4.1 shows the typcal graphical elements when drawing a functional block diagram. 
+--    
+--           
+--     +----------------------------------------+-----------------------------------------+
+--     | Block diagram elements                 | VHDL code                               |
+--     +----------------------------------------+-----------------------------------------+
+--     |           Top_level_name               |                                         |
+--     |         +-----------------+            | Top_level_name:                         |
+--     |         |                 |            | entity work.entity_name                 |
+--     |         |                 |            | port map(......, .......);              |
+--     | ------->|                 |-------->   |                                         |
+--     |         |                 |            |                                         |
+--     |         |                 |            |                                         |
+--     |         +-----------------+            |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                   U1                   | U1: entity work.ET port map(            |
+--     |           +---------------+            |    Xin => Zout,                         |
+--     |           |      ET       |            |    Xout => Zin );                       |
+--     |           |               |            |                                         |
+--     | Zout ---->|xin        xout|----> Zin   |                                         |
+--     |           +---------------+            |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                                        | Signal A: std_logic;                    |
+--     |                                        |                                         |
+--     |                 A                      |                                         | 
+--     |        --------------------->          |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                                        | Signal A: std_logic_vector(3 downto 0); |
+--     |                                        |                                         |
+--     |                  A                     |                                         |
+--     |        ----------/---------->          |                                         |
+--     |                  4                     |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |        A            A                  | Signal A: std_logic_vector(3 downto 0); |
+--     |  ------/-----*-----/-----> Y           | Signal Y: std_logic_vector(3 downto 0); |
+--     |        4     |     4                   | Signal Z: std_logic_vector(1 downto 0); |
+--     |              | A(2:1)                  | ...                                     |
+--     |              *-----/-----> Z           | Y <= A;   Z<= A(2 downto 1);            |
+--     |                    2                   |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--                Table 4.1. Graphical elements for functional block diagrams.
+--
+--
+-- 4.1.2. STATE DIAGRAM
+--
+-- The state diagram consists of states (nodes) and transitions between (arcs). For FSMs we also need to specify the "power-up" reset condition. Note that the "clock" signal is implied and thus is not shown in the state diagram. 
+-- Table 4.2 shows the graphical elements for drawing a state diagram. 
+--
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    | State diagram elements                 | Meaning                                 | VHDL                                    |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |     ^     +--------------+             | The power-up reset and all the actions  | ....                                    |
+--    |    / \    |     Reset    |             | to be taken during reset.               | If(reset = '1') then                    |
+--    |   /rst\   |    actions   |             |                                         |    "reset actions" ....                 |
+--    |  +-----+  +--------------+             |                                         |                                         |
+--    |         \                              |                                         |                                         |
+--    |          \                             |                                         |                                         |
+--    | 	      v                            |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | A circle represents a "state" with      | Type state is (st1, ....)               |
+--    |              . . .                     | sate name "st1". State names are        |                                         |
+--    |            .       .                   | declared in an enumeration type.        |                                         |
+--    |           .   R1    .                  |                                         |                                         |
+--    |            .       .                   |                                         |                                         |
+--    |              . . .                     |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | An arc or a line with an arrow          | If(x='1') then ....                     |
+--    |                                        | represents a transition between states  |                                         |
+--    |          X = 1                         | based on the Boolean decision "x = 1?"  |                                         |
+--    |     ---------------->                  |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | Action typically consists of one        | ....                                    |
+--    |                                        | assignment or multiple parallel         | If(x='1') then                          |
+--    |         +--------------+               | assignments. Action must be associated  |    Pet <= dog;                          |
+--    |         |  pet <= dog; |               | with either a state or a transition     | ....                                    |
+--    |         +--------------+               | arc.                                    |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--                                      Table 4.2. Graphical elements for state diagrams.
+--
+-- 4.1.3. FLOWCHART 
+--
+-- Flowcharts are practically good in showing how decisions are made and where data/information are manupulated. A flowchart may not match the state diagram that describes the same behavior precisely. For example, we may perform 
+-- a multiple choice in one state, which will be depicted as having many outgoing "arcs" from one "state" in a state diagram. However, this will be shown as many decision diamonds in a flowchart. Flowchart format has a slightly 
+-- higher degree of freedom in modeling the circuit behavior. Table 4.3 shows the graphical eleemnts for drawing a flowchart. 
+--
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    | Flowchart elements                     | Meaning                                 | VHDL                                    |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                . . .                   |                                         |                                         |
+--    |              .       .                 | The power-up reset. All the actions to  | ....                                    |
+--    |             .  reset  .                | be taken during reset will be described | If(reset = '1') then                    |
+--    |              .       .                 | in a box immediately follows.           | ....                                    |
+--    |                . . .                   |                                         |                                         |
+--    |                  |                     |                                         |                                         |
+--    |                  |                     |                                         |                                         |
+--    |                  v                     |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |        . . .            |              |                                         |                                         |
+--    |      .       .          |              | A circle represents a "state" with      | None                                    |
+--    |     .  reset  .         v              | sate name "st1". State names are        |                                         |
+--    |      .       .        . . .            | declared in an enumeration type.        |                                         |
+--    |        . . .        .       .          |                                         |                                         |
+--    |          |         .  reset  .         |                                         |                                         |
+--    |          |          .       .          |                                         |                                         |
+--    |          v            . . .            |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | The flow of actions.                    | None                                    |
+--    |                                        |                                         |                                         |
+--    |        ---------------->               |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--	  |                                        |                                         |                                         |
+--    |      +--------------------+            | We may specify more than one action in  | ....                                    |
+--    |      |                    |            | one box. The actions must occur in the  | Pet <= dog;                             |
+--    |      |     Pet <= dog;    |            | same clock cycle.                       | Food <= pizzal                          |
+--    |      |    Food <= pizza;  |            |                                         | Wait <= false;                          |
+--    |      |    Wait <= false;  |            |                                         | ....                                    |
+--    |      +--------------------+            |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |             |                          |                                         |                                         |
+--    |             v                          | Booelean decision.                      | If(Boolean) then                        |
+--    |    -------------------                 |                                         |    True actions                         |
+--    |   /      Boolean      \ true           |                                         | Else                                    |
+--    |   \                   /--------*       |                                         |    False actions                        |
+--    |    -------------------         |       |                                         | End If;                                 |
+--    |             | false            |       |                                         | ....                                    |
+--    |             v                  v       |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--                                      Table 4.3. Graphical elements for flowcharts.
+--
+-- 4.1.4. FSM VHDL INFRASTUCTURE 
+--
+-- The FSM VHDL infrastructure has two distinct parts. The first part is the "enumeration type" and signal declaration right after the architecture declaration and before the "begin" of the architecture body. 
+--
+--    type state_type is (state1, state2, ..., stateN);
+--    signal State_variable : state_type;
+--
+--
+-- The second part is formed by combination of "IF-THEN" and "CASE-WHEN" statements.
+-- 
+--    FSM_infrastructure : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--          -- All statements that initialize the circuit upon reset
+--          -- including a statement to assign the 'first' state to
+--          -- the state variable.
+--       elsif(clock'event AND clock = '1') then
+--          case State_variable is
+--             when state1 =>
+--                -- All statements when the FSM is in state1
+--             when state2 =>
+--                -- All statements when the FSM is in state2
+--             ......
+--             when stateN =>
+--                -- Al statements when the FSM is in stateN
+--             when others =>
+--                State <= state1;
+--          end case;
+--       end if;
+--    
+--    end process;
+--
+-- When constructing multiplle FSMs, each FSM can be described in its own process There can be more than one "process" inside "architecture".
+--
+--    type state_type1 is (st1, st2, ..., stN);
+--    signal State1 : state_type1;
+--    
+--    type state_type2 is (s1, s2, ..., sN);
+--    signal State2 : state_type2;
+--    
+--    FSM1 : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--         ...
+--       elsif(clock'event AND clock = '1') then
+--          case State1 is
+--             when st1 =>
+--                ...
+--             when st2 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State1 <= st1;
+--          end case;
+--       end if;
+--    end process;
+--    
+--    
+--    FSM2 : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--         ...
+--       elsif(clock'event AND clock = '1') then
+--          case State2 is
+--             when st1 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State2 <= s1;
+--          end case;
+--       end if;
+--    end process;
+--
+-- Alternatively, multiple "CASE-WHEN" can co-exist inside an "IF-THEN" clause. Since both FSMs are operated on the same clock and reset signals, they can be described alternatively as follows.
+--
+--    FSM_1_and_2 : process(clock, reset)
+--    begin
+--       if(reset = '1') then
+--           ....
+--       elsif(clock'event AND clock = '1') then
+--          -----------------------------------
+--          --- FSM #1
+--          -----------------------------------
+--          Case State1 is
+--             when st1 =>
+--                ...
+--             when st2 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State1 <= st1;
+--          End Case;
+--          -----------------------------------
+--          --- FSM #2
+--          -----------------------------------
+--          Case State2 is
+--             when s1 =>
+--                ...
+--             when s2 =>
+--                ...
+--             when sN =>
+--                ...
+--             when others =>    -- Default case
+--                State2 <= st;
+--          End Case;
+--    
+--       end if;
+--    
+--    end process;
+--
+-- 4.2. Design Example I: Sequence Detector 
+--
+-- The first design example is actually a series of FSM designs with progressibely more complex behaviors. Let the input to the circuit to be an active-low pushbutton named "KEY", assuming debounce circuit was used. Output device is 
+-- an active-high "LED". In each problem the sequence to turn the LED on or off is defined differently. Essentially, this is the most basic FSM design problem: the detection of a specific seuqence pattern. 
+--
+-- 4.2.1. COMBINATIONAL CASE 
+--
+-- Problem 1: Press and hold key will turn on LED ; LED is of otherwise
+--
+-- Solution: This requires only an inverter: "LED <= not key"; (key is active low)
+--  
+--    LED <= not key;
+--
+-- Instead of "press and hold", in the following we will refer to such action as mere "press". PRessing the pushbutton in common understanding actually means "press" followed by "release". To accurately model the behavior, we need to
+-- break down the mundane action of "press the pushbutton" into detailed observable actions from the FSM perspective 
+--
+-- 4.2.2. SINGLE EVENT PART I
+--
+--  Problem 2: Press and release KEY (action on release) will toggle on/off of LED
+--
+--  Solution: This behavior can no longer be satisifeid with a combination circuit. First, we must realize that the KEY has two states: press and release. Pressing key once menas that the key is pressed and then released, as shown Fig.4.1.
+--  Since human can rarely push the button more than 10 times per second, we can assume that the KEY = '0' duration is easily in the order of tens of ms. IF our FSM is operated on a 50 MHz clock, then each cycle or state will take only 
+--  20 ns. This means that while holding down KEY for 10 ms, the FSM has gone through 5000 states already! The implication is that we cannot simply check if KEY = '0', but we need to check also if it follows by a KEY = '1' to complete a 
+--  "key press". 
+--
+--          \  \                                                   \  \          
+--           \ (\                                                   \ (\           
+--            \_/                       \  \                         \_/  (release)  
+--                 (not pressed)         \ (\                          
+--            +-+                         \_/  (press)               +-+    
+--            | |                         +-+                        | |   
+--          __|_|__                     __|_|__                    __|_|__ 
+--                                                                   
+--        --------------------------------+ <------- >10 ms -------> +---------------------------
+--  KEY                                   |                          |
+--                                        +--------------------------+
+--
+--                Fig.4.1. KEY input status as the key is pressed and then released. 
+--
+-- Let us see what will happen if we ignore the above and simply check check for KEY='1' and recognize it as one key press: 
+--
+--    If(key = '0') then LED <= not LED; end if; 
+--
+-- The design, when run on a 50 MHz clock, will toggle the LED on and then off 25 million times a second when holding down the KEY. Visually, the LED seems to be turned on but will either be on or off when we finally release the key; because 
+-- we will never know what is the last state of LED when finally KEY = '1'.
+--
+-- Obviously, we cannot simply check for KEY = '0'. Instead we must check for sequence of event such that KEY = '1' followed by KEY = '0' followed by KEY ='1' and then repeat. Fig.4.2 shows the state diagram of such an FSM design. Since we want
+-- the action (turn LED On and  Off ) on the release, we will first check to make sure that KEY ='0'. Once we confirm that (at "wait_for_release" state) KEY = '0', we will wait for KEY = '1'. Once KEY ='1' is detected, we know that the key that
+-- had been pressed is now just being released - so it is time to toggle the LED at the state "release". Note that we do not dwell on the state "release".
+--
+--    								
+--             ^   +------------+  
+--            / \  | LED <= '0';|  
+--           /rst\ +------------+  
+--          +-----+       
+--                 \        --------------------------------------------- 
+--                  \      /                                             \        +-----------------+
+--    		       v . . .v                    . . .                      . . .   | LED <= not LED; |
+--    			   . Wait .     key='0'       . Wait .     key='1'       .      . +-----------------+
+--     			  .  _for_ .---------------->.  _for_ .---------------->. release.
+--    			   . press.                   .release.                  .      . 
+--    			    . . .                      . . .                      . . .   
+--    			    |   ^                      |   ^   
+--    	            |   |                      |   |   
+--                  *---*                      *---*     
+--                 key='1'                    key='0'                    
+--    
+--     Fig.4.2. State diagram of the FSM that toggles the LED when the KEY is pressed and then released. 
+--
+--    ...
+--    type p2 is (wait_for_press, wait_for_release, release);
+--    signal state : p2;
+--    ...
+--    
+--    problem2 : process(clock, reset)
+--    begin
+--       if(reset='0') then
+--          LED <= '0';
+--          state <= wait_for_press;
+--       elsif(clock'event and clock ='1') then
+--          case state is
+--             when wait_for_press =>
+--                if(key='0') then
+--                   state <= wait_for_release;
+--                end if;
+--             when wait_for_release =>
+--                if(key ='1') then
+--                   state <= release;
+--                end if;
+--             when release =>
+--                LED <= not LED;
+--                state <= wait_for_press;
+--             when others =>
+--                state <= wait_for_press;
+--          end case;
+--       end if;
+--    end process;
+--
+-- 4.2.3. SINGLE EVENT PART II
+--
+-- Problem 3: Same as Problem 2 except action on press
+--
+-- Solution: The behaviour now changes a little. The LED is toggled as soon as the key is pressed. Fig.4.3 shows the state diagram of such an FSM. As befre, we wait for KEY = '0'. Once the key is pressed, we enter the "press" state 
+-- and toggle the LED. Unconditionally, we immediately go to the "wait_for_release" state and wait there until KEY = '1' to go back to the "wait_for_press" state. 
+--
+--    								
+--             ^   +------------+  
+--            / \  | LED <= '0';|  
+--           /rst\ +------------+  
+--          +-----+                         key = '1'
+--                 \        --------------------------------------------- 
+--                  \      /                                             \        
+--     		       v . . .v                    . . .                      . . .   
+--     			   . Wait .     key='0'       .     .                    . Wait . 
+--      	      .  _for_ .---------------->. press .----------------> .  _for_ .
+--     			   . press.                   .     .                    .release. 
+--     			    . . .                      . . .                      . . .   
+--     			    |   ^               +-----------------+               |   ^  
+--     	            |   |               | LED <= not LED; |               |   |  
+--                  *---*               +-----------------+               *---*  
+--                  key='1'                                               key='0'
+--     
+--      Fig.4.3. State diagram of the FSM that toggles the LED when the KEY is pressed. 
+--
+--    ...
+--    type p3 is (wait_for_press, press, wait_for_release);
+--    signal state : p3;
+--    ...
+--    
+--    problem3 : process(clock, reset)
+--    begin
+--       if(reset='0') then
+--          LED <= '0';
+--          state <= wait_for_press;
+--       elsif(clock'event and clock ='1') then
+--          case state is
+--             when wait_for_press =>
+--                if(key='0') then
+--                   state <= press;
+--                end if;
+--             when press =>
+--                LED <= not LED:
+--                state <= wait_for_release;
+--             when wait_for_release =>
+--                if(key = '1') then
+--                   state <= wait_for_press;
+--                end if;
+--             when others =>
+--                state <= wait_for_press;
+--          end case;
+--       end if;
+--    end process;
+--
+-- 4.2.4. COMPLEX SEQUENCE
+--
+-- Problem 4: Press and release KEY twice will toggle the on/off of LED. No action between the first and the second "press and release" of the KEY.
+--
+-- Solution: Fig.4.4 shows the state diagram of this FSM. Fig.4.5 is the flowchart version. Notice how "decision" and "action" in the flowchart are translated to states. Not all one decision or one action requires one state. 
+-- We shall see a different example and explanations in the solution to the next problem. Here, since we need to make sure that the key is pressed twice before toglgling the LED, we essentialy double the number of the waiting 
+-- states.
+--
+--             ^   +------------+  
+--            / \  | LED <= '0';|  
+--           /rst\ +------------+  
+--          +-----+       
+--               \                                                                
+--                \                                                                                        +-----------------+
+--                 v . . .                     . . .                     . . .                     . . .   | LED <= not LED; |
+--                 .      .     key='0'       .     .     key='1'       .     .     key='0'       .      . +-----------------+
+--           *----.  wait1 .---------------->. wait2 .---------------->. wait3 .---------------->. press  .
+--    key='1'|     .      .                   .     .                   .     .                   .      . 
+--           *----->. . .                      . . .                     . . .                     . . .   
+--                     ^                       |   ^                     |   ^                      /        
+--                      \                      |   |                     |   |                     /                        
+--                       \                     *---*                     *---*                    /                         
+--                        \                   key='0'       *---*       key='1'                  /
+--                         \                                |   |                               /
+--                          \                               v   |key='0'                       /
+--                           \                              . . .                             /
+--                            \                            .     .                           /
+--                             *--------------------------. wait4 .<------------------------*
+--                                               key='1'   .     . 
+--                                                          . . .  
+--
+--            Fig.4.4. State diagram of the FSM that toggles the LED when the KEY is pressed twice.
+--
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ........................... 
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                                 
+--    Fig.4.5. Flowchart of the FSM that toggles the LED only when the KEY is pressed twice.
+--
+--    ...
+--    type p4 is (wait1, wait2, wait3, press, wait4);
+--    signal state : p4;
+--    ...
+--    
+--    problem4 : process(clock, reset)
+--    begin
+--       if(reset='0') then
+--          LED   <= '0';
+--          state <= wait1;
+--       elsif(clock'event and clock = '1') then
+--          case state is
+--             when wait1 =>
+--                  if(key = '0') then
+--                      state <= wait2;
+--                   end if;
+--             when wait2 =>
+--                   if(key = '1') then
+--                      state <= wait3;
+--                   end if;
+--             when wait3 =>
+--                  if(key = '0') then
+--                     state <= press;
+--                  end if;
+--            when press =>
+--                 LED <= not LED;
+--                 state <= wait4;
+--            when wait4 =>
+--               if(key = '1') then
+--                  state <= wait1;
+--              end if;
+--           when others =>
+--                 state <= wait1;
+--          end case;
+--       end if;
+--    end process;
+--
+-- 4.2.5. SEQUENCE WITH TIME CONSTRAINT  
+--
+-- Problem 5: Press and release KEY twice within 2 seconds will toggle the On/Off of LED. When time expired and the user does not press KEY for the second time, the next press of KEY is considered the first press of the key.
+--
+-- Solution: There are many possible solutions to this problem, in this example the solution was designed to showcase the use of multiple FSMs. Fig.4.6. shows the block diagram of the design. A FSM designated as the 2-second 
+-- timer is designed to keep track of the 2 seconds limit specified in the problem statement. 
+--
+-- The state diagram of this time FSM is shown in Fig.4.7. The idea is for the main problem5 FSM to initiate the counting by issuing start = '1'. When the timer FSM receives this signal, it starts the time counting process. 
+-- The actual counting is done in two state: "count" and "check". The count is incremented by one every two cycles: or 40 ns for a 50 MHz clock. Therefore, we need to count from 0 to 49'999'999 (threshold = 49'999'999). There 
+-- are two possiblilites that may occur during counting: (1) a clear = '1' is received from the main problem5 FSM and the timer essentially reset; and (2) the count threshold is reached and the timer issue timeup = '1'. The 
+-- former occurs when the second key press occurs before the 2 seconds limit has expired and that the timer needs to go back to "standby". The latter case is when the 2 second limit is reached and that the problem5 FSM will 
+-- need to be informed. Fig.4.8 shows the state diagram for problem5 FSM. The first two states are identical to previous solutions to confirm the first key press and release. Once that is confirmed, we enter state "timer" to 
+-- initiate the counting of timer FSM. This is accomplished by issuing start = '1' and followed immediately in the next state by asserting start = '0'. Effectively, start = '1' will exist only for one clock cycle. At the 
+-- state "wait3", we are waiting either for KEY = '0' or timeup = '1'. 
+--
+--                                      
+--                                        +-------------------------+          
+--            clock ----------------*---->|     2-second timer      |          
+--                                  |     |                         |          
+--            reset ----------*-----+---->|                         |
+--                            |     |     +-------------------------+          
+--                            |     |       ^         ^         |      
+--                            |     |       |         |         |timeup       
+--                            |     |       |         |         |      
+--                            |     |       |         |         |      
+--                            |     |       |         |         |      
+--                            |     |       |         |         |      
+--                            |     |       |         |         |      
+--                            |     |       |start    |clear    | 
+--                            |     |       |         |         v      
+--                            |     |     +-------------------------+                 
+--                            |     *---->|          FSM            |
+--                            |           |      for problem5       |
+--                            *---------->|                         |--------> LED
+--                                        |                         |
+--             KEY ---------------------->|                         |
+--                                        +-------------------------+
+--                                        
+--    Fig.4.6. Block diagram of the FSM that toggles the LED when KEY is pressed twice within two seconds.   
+--
+--                  +----------------+                                   
+--                  | cnt := 0;      |    
+--                  | Timeup <= '0'; |    
+--                ^ +----------------+       clear = '1'                    Timer FSM 
+--               / \          *----------------------------------------*
+--              /rst\        /                                          \
+--             +-----+      /         clear='1'                          \     +-----------------+
+--                  \      / *--------------------*                       \    | Cnt <= Cnt + 1; |                                
+--                   \    / /                      \                       \   +-----------------+            +-----------------+
+--                    v .v.v.                     . . .                     . . .                     . . .   | Timeup <= '1';  |
+--                    .      .     start='1'     .     .     clear='0'     .     .   Cnt=threshold   .      . +-----------------+
+--              *----. standby.---------------->. count .---------------->. check .---------------->. done  .
+--     start='0'|     .      .                   .     .                   .     .                   .      . 
+--              *----->. . .                      . .^.                     . . .                     . . .   
+--     +----------------+ ^                           \                      /                         /        
+--     | cnt := 0;      |  \                           *--------------------*                         /                        
+--     | Timeup <= '0'; |   \                             Cnt /= threshold                           /                         
+--     +----------------+    \                             and clear='0'                            /
+--                            \                                                                    /
+--                             \                                                                  /
+--                              \                                                                /
+--                               \                                                              /
+--                                *------------------------------------------------------------*
+--                                                 
+--                     Fig.4.7. State diagram of the Timer FSM (2-second timer) in Fig.4.6.
+--
+-- 
+--                    +----------------+                                   
+--                    | LED <= '0';    |    
+--                    | Start <= '0';  |    
+--                ^   | Clear <= '0';  |     Problem5 FSM 
+--               / \  +----------------+   
+--              /rst\  
+--             +-----+                            *---*                         +---------------+            +----------------+
+--                  \                             |   |                         | Start <= '1'; |            | Start <= '1';  |
+--                   \                            v   |key='0'                  +---------------+            +----------------+
+--                    v . . .                     . . .                     . . .                     . . .  
+--                    .      .     key='0'       .     .     key='1'       .     .                   .      .----*
+--              *----. wait1  .---------------->. wait2 .---------------->. timer .---------------->. wait3  .   | key='1' and Timeup=0 
+--       key='1'|     .      .                   .     .                   .     .                   .      .<---*
+--              *----->. . .^                     . . .                     . . .                     . . .   
+--     +----------------+ ^  \                                                                       /  /        
+--     | Start <= '0';  |  \  *---------------------------------------------------------------------*  /                        
+--     | Clear <= '0';  |   \                   key='1' and Timeup='1'                                /  key='0'                       
+--     +----------------+    \                                                                       /
+--                            \                                                                     /
+--                             \                                                                   /
+--                              \                . . .                 . . .                      /
+--                               \              .     .               .     .                    /
+--                                *------------. wait4 .-------------. press .------------------*
+--                                 key='1'      .     .               .     . 
+--                                               . . .                 . . .  +-----------------+
+--                                               |   ^                        | LED <= not LED; |
+--                                               |   |                        |  Clear <= '1';  |
+--                                               *---*                        +-----------------+
+--                                              key='0'
+--
+--                                   Fig.4.8. State diagram of the Problem5 FSM in Fig.4.6.
+--
+--                                                                                
+--       +----------------+       . . .                                                  +----------------+      . . .                  
+--       | cnt := 0;      |     .       .                                                | LED <= '0';    |    .       .   
+--       | Timeup <= '0'; |    .   rst   .  Timer FSM                                    | Start <= '0';  |   .   rst   .  Problem5 FSM 
+--       +----------------+     .       .                                                | Clear <= '0';  |    .       .   
+--                                . . .                                                  +----------------+      . . .     
+--                                  |                                                                              |       
+--      *-------------------------->|                                 *------------------------------------------->|
+--      |                           |                                 |                                            |                    
+--      |                           v                                 |                                            v                    
+--      |                  +----------------+                         |                                   +----------------+           
+--      |                  |    cnt := 0    |                         |                                   |  start <= '0'  |           
+--      |                  | Timerup <= '0' |                         |                                   |   Clear <= '0' |           
+--      |                  +----------------+                         |                                   +----------------+           
+--      |                           |                                 |                                            |                  
+--      |   *---------------------->*                                 |                                            |
+--      |   |                       |                                 |                                            v                                    
+--      |   |                       v                                 |                           no     -------------------       
+--      |   |      no     -------------------                         *<--------------------------------/     1st press?    \      
+--      |   *------------/    Start ='1' ?   \                        |                                 \                   /      
+--      |                \                   /                        |                                  -------------------       
+--      |                 -------------------                         |                                            |
+--      |                           |                                 |                          *---------------->* yes                                           
+--      |                      yes  |<----------------*               |                          |                 v
+--      |                           v                 |               |                          |  no    -------------------           
+--      |             +---------------------------+   |               |                          *-------/    1st release?   \          
+--      |             |       txbuf <= x"FF"      |   |               |                                  \                   /          
+--      |             +---------------------------+   |               |                                   -------------------           
+--      |                           |                 |               |                                            |         
+--      |                           |                 |               |                                            |         
+--      |                           v                 |               |                                            v         
+--      |       yes       -------------------         |               |                                   +----------------+   
+--      *<---------------/    clear = '1' ?  \        |               |                                   |  Start <= '1'  |   
+--      |                \                   /        |               |                                   +----------------+   
+--      |                 -------------------         |               |                                            |
+--      |                           |                 |               |                                            v
+--      |                           | yes             |               |                                   +----------------+
+--      |                           v                 |               |                                   |  Start <= '0'  |  
+--      |                 -------------------    no   |               |                                   +----------------+ 
+--      |                / cnt = threshold?  \--------*               |                                            |
+--      |                \                   /                        |                   *----------------------->*     
+--      |                 -------------------                         |                no |                        |
+--      |                           |                                 |                   |                        v
+--      |                       yes |                                 |       yes  ---------------    no   --------------- 
+--      |                           v                                 *-----------/ timeup = '1'? \<------/   2nd press ? \
+--      |                 +-------------------+                       |           \               /       \               /                 
+--      |                 |   Timeup <= '1'   |                       |            ---------------         ---------------                  
+--      |                 +-------------------+                       |                                            |
+--      |                           |                                 |                                            |    
+--      |                           |                                 |                                            v
+--      |                           |                                 |                                    +----------------+ 
+--      *---------------------------*                                 |                                    | LED <= not LED | 
+--                                                                    |                                    |   clear <= '1' | 
+--                                                                    |                                    +----------------+ 
+--                                                                    |                                            |
+--                                                                    |                            *-------------->*
+--                                                                    |                         no |               |
+--                                                                    |                            |               v
+--                                                                    |                            |        --------------- 
+--                                                                    |                            *-------/ 2nd release ? \
+--                                                                    |                                    \               /
+--                                                                    |                                     --------------- 
+--                                                                    |                                            | yes 
+--                                                                    |                                            |
+--                                                                    *--------------------------------------------*
+--
+--             Fig.4.9. Flowcharts of the FSMs that toggle the LED when the KEY is pressed twice within two seconds.
+--
+-- Fig.4.9 show the flowcharts of both the timer and the problem5 FSMs. In the timer FSM, the incrment of "cnt" and the checking of "cnt" against threshold are in two different states. However, since "clear" will turn to '1' only for one 
+-- cycle thus, we need to constantly check the signal. As such, even though we show only one decision box for checking "clear = '1'?", in reality, we need to do this at both states "count" and "check" as shown in the state diagram. Can 
+-- we simply put them into one state? The answer is "NO". At each state, there may be many actions described and they will all be carried out concurrently within that one clock cycle. If we perform "cnt := cnt + 1;" and "if(cnt=4999999) 
+-- then..." in the same state, they will occur at the same time. The circuit will try to compare "cnt" against 4999999, while "cnt" is being incremented by one at the same time. The result usually unpredictable, and often the comparison 
+-- will faill since the valu of "cnt" is changing. Ultimately, the timer will never go off. On the other hand, sometimes multiple decisions can be made in the same state. Such scenario is found in problem5 FSM. The state "wait3" actually 
+-- include two decision boxes in the flowchart for "2nd press?" and "timeup = '1'?". These two decision can be made in one cyclebecause these two signals are unrelated and one is not depended on the other. So the answer to the question 
+-- about what can be put to the same state is whether or not they have dependency relation. 
+--
+--    LIBRARY IEEE;
+--    USE IEEE.std_logic_1164.all;
+--    
+--    ENTITY fsm IS
+--       PORT(
+--          clock : IN std_logic;
+--          reset : IN std_logic;
+--          keyin : IN std_logic;
+--          LED   : BUFFER std_logic
+--       );
+--    END fsm;
+--    
+--    
+--    ARCHITECTURE problem5 of fsm IS
+--       signal key : std_logic;
+--       signal start, clear, timeup  : std_logic;
+--    
+--       type state_type is (wait1, wait2, wait3, wait4, timer, press);
+--       signal state : state_type;
+--    
+--       type timer_state is (standby, count, check, done);
+--       signal tstate : timer_state;
+--    BEGIN
+--    
+--        -- Instantiate a debounce component
+--       key_debounce : entity work.debounce
+--       generic map(
+--          CYCLES => 8
+--       )
+--       port map(
+--          pin => keyin,
+--          output => key,
+--          clock => clock
+--       );
+--    
+--    
+--      timer_fsm: Process(clock, reset)
+--         variable cnt : integer range 0 to 50_000_000;
+--      begin
+--         if(reset = '0') then
+--             timeup <= '0';
+--             cnt := 0;
+--             tstate <= standby;
+--         elsif(clock'event and clock = '1') then
+--              case tstate is
+--                 when standby =>
+--                    timeup <= '0';
+--                    if(start = '1') then
+--                       tstate <= count;
+--                       cnt := 0;
+--                    end if;
+--                 when count =>
+--                    cnt := cnt + 1;
+--                    if(clear = '1') then
+--                       tstate <= standby;
+--                    else
+--                       tstate <= check;
+--                    end if;
+--                 when check =>
+--                   if(clear = '1') then
+--                      tstate <= standby;
+--                   elsif(cnt = 49_999_999) then
+--                       tstate <= done;
+--                   else
+--                       tstate <= count;
+--                   end if;
+--                 when done => 
+--                    timeup <= '1';
+--                    tstate <= standby;
+--                 when others =>
+--                    tstate <=  standby;
+--              end case;
+--         end if;
+--      end timer_fsm;
+--    
+--    
+--      problem5: Process(clock, reset)
+--      begin
+--         if(reset = '0') then
+--            LED   <= '0';
+--            start <= '0';
+--            clear <= '0';
+--            state <= wait1;
+--         elsif(clock'event and clock = '1') then
+--            case state is
+--                when wait1 =>
+--                    clear <= '0';
+--                    start <= '0';
+--                    if(key = '0') then
+--                        state <= wait2;
+--                    end if;
+--                 when wait2 =>
+--                    if(key = '1') then
+--                       state <= timer;
+--                    end if;
+--                 when timer =>
+--                    start <= '1';
+--                    state <= wait3;
+--                 when wait3 =>
+--                    start <= '0';
+--                    if(key = '0') then
+--                       state <= press;
+--                    elsif(timeup = '1') then
+--                       state <= wait1;
+--                    end if;
+--                 when press =>
+--                    LED <= not LED;
+--                    clear <= '1';
+--                    state <= wait4; 
+--                 when wait4 =>
+--                    if(key = '1') then
+--                        state <= wait1;
+--                    end if;
+--                 when others =>
+--                    state <= wait1;
+--            end case;
+--          end if;
+--      end problem5;
+--    
+--    END ARCHITECTURE;
+--
+-- As mentioned before, since both the timer and the problem5 FSMs use the same clock and reset signals, they may be described in the same "process" as below.
+--
+--      problem5: Process(clock, reset)
+--          variable cnt: integer range 0 to 50_000_000;
+--      begin
+--         ------------------------------------------------
+--         -- FSM#1: (tstate) the time counter 
+--         ------------------------------------------------
+--         if(reset = '0') then
+--             timeup <= '0';
+--             cnt := 0;
+--             tstate <= standby;
+--         elsif(clock'event and clock = '1') then
+--              case tstate is
+--                 when standby =>
+--                    timeup <= '0';
+--                    if(start = '1') then
+--                       tstate <= count;
+--                       cnt := 0;
+--                    end if;
+--                 when count =>
+--                    cnt := cnt + 1;
+--                    if(clear = '1') then
+--                       tstate <= standby;
+--                    else
+--                       tstate <= check;
+--                    end if;
+--                 when check =>
+--                   if(clear = '1') then
+--                      tstate <= standby;
+--                   elsif(cnt = 49_999_999) then
+--                       tstate <= done;
+--                   else
+--                       tstate <= count;
+--                   end if;
+--                 when done => 
+--                    timeup <= '1';
+--                    tstate <= standby;
+--                 when others =>
+--                    tstate <= standby;
+--              end case;
+--         end if;
+--        ------------------------------------------------
+--        -- FSM#2: (state) the main circuit 
+--        ------------------------------------------------
+--        if(reset = '0') then
+--            LED   <= '0';
+--            start <= '0';
+--            clear <= '0';
+--            state <= wait1;
+--         elsif(clock'event and clock = '1') then
+--            case state is
+--                when wait1 =>
+--                    clear <= '0';
+--                    start <= '0';
+--                    if(key = '0') then
+--                        state <= wait2;
+--                    end if;
+--                 when wait2 =>
+--                    if(key = '1') then
+--                       state <= timer;
+--                    end if;
+--                 when timer =>
+--                    start <= '1';
+--                    state <= wait3;
+--                 when wait3 =>
+--                    start <= '0';
+--                    if(key = '0') then
+--                       state <= press;
+--                    elsif(timeup = '1') then
+--                       state <= wait1;
+--                    end if;
+--                 when press =>
+--                    LED <= not LED;
+--                    clear <= '1';
+--                    state <= wait4; 
+--                 when wait4 =>
+--                    if(key = '1') then
+--                        state <= wait1;
+--                    end if;
+--                 when others =>
+--                    state <= wait1;
+--            end case;
+--          end if;
+-- 
+--    end process; 
+--
+-- Also, they may be described in the same "IF-ELSIF" structure for "clock" and "reset" as below. In each case, the distinguishing characteristics of a FSM is in the "CASE-WHEN" statement, where an enumeration type signal is used.
+--
+--      problem5: Process(clock, reset)
+--          variable cnt: integer range 0 to 50_000_000;
+--      begin
+--         if(reset = '0') then
+--            timeup <= '0';
+--            cnt := 0;
+--            tstate <= standby;
+--            ---------------------
+--            LED   <= '0';
+--            start <= '0';
+--            clear <= '0';
+--            state <= wait1;
+--         elsif(clock'event and clock = '1') then
+--            ------------------------------------------------
+--            -- FSM#1: (tstate) the time counter 
+--            ------------------------------------------------
+--            case tstate is
+--               when standby =>
+--                  timeup <= '0';
+--                  if(start = '1') then
+--                     tstate <= count;
+--                     cnt := 0;
+--                  end if;
+--               when count =>
+--                  cnt := cnt + 1;
+--                  if(clear = '1') then
+--                     tstate <= standby;
+--                  else
+--                     tstate <= check;
+--                  end if;
+--               when check =>
+--                 if(clear = '1') then
+--                    tstate <= standby;
+--                 elsif(cnt = 49_999_999) then
+--                     tstate <= done;
+--                 else
+--                     tstate <= count;
+--                 end if;
+--               when done => 
+--                  timeup <= '1';
+--                  tstate <= standby;
+--               when others =>
+--                  tstate <= standby;
+--            end case;
+--            ------------------------------------------------
+--            -- FSM#2: (state) the main circuit 
+--            ------------------------------------------------
+--            case state is
+--                when wait1 =>
+--                    clear <= '0';
+--                    start <= '0';
+--                    if(key = '0') then
+--                        state <= wait2;
+--                    end if;
+--                 when wait2 =>
+--                    if(key = '1') then
+--                       state <= timer;
+--                    end if;
+--                 when timer =>
+--                    start <= '1';
+--                    state <= wait3;
+--                 when wait3 =>
+--                    start <= '0';
+--                    if(key = '0') then
+--                       state <= press;
+--                    elsif(timeup = '1') then
+--                       state <= wait1;
+--                    end if;
+--                 when press =>
+--                    LED <= not LED;
+--                    clear <= '1';
+--                    state <= wait4; 
+--                 when wait4 =>
+--                    if(key = '1') then
+--                        state <= wait1;
+--                    end if;
+--                 when others =>
+--                    state <= wait1;
+--            end case;
+--          end if;
+-- 
+--    end process; 
+--
+-- 4.3. Design Example II: Stopwatch
+--
+-- In the second design example, we will construct a simple stopwatch. A pushbutton, KEY(3) will be used as the control button and the 7-segment displays will show the time. For the DE1 and DE2-115 boards, the signal from KEY(3) will 
+-- be fed through a debounce circuit. For the DE1-SoC board (and DE10-Standard), a debounce circuit has already been implemented on board for all KEYs. Also, since the number of 7-segment displays available for these boards are all 
+-- different, we weill use only four 7-segment displays for this design so it can be adapted to any of the three FGPA boards. As such, we assume that the accuracy of the stopwatch is 10 ms such that the two high digits indicate the 
+-- seconds and the lower two digits are the 100 ms and 10 ms, respectively. To count at the 10 ms interval, we need to generate a 100 Hz clock. Therefore, the first component shown in Fig.4.10 is the "Clock_Gen" for the generation of 
+-- this 100 Hz clock. The counting will be done in decimal and therefore, we will design a 4-digit BCD counter. This is the "BCD_counter" block in Fig.4.10. Note that the "clock" and "reset" of the "BCD_counter" are different from 
+-- those for the "Clock_Gen" and the "Controller". The "Controller" in Fig.4.10 s a FSM which detects the sequence of user input via the pushbutton and determine the action of the stopwatch. In the following, we will show the design 
+-- of these individual blocks before finally demonstrating how to put everything together and describe them in VHDL codes. 
+--
+-- 
+--                                                Clock_Gen 
+--                                        +-------------------------+          
+--            Key(0) ---------------*---->|reset                    |          
+--                                  |     |                         |          
+--                                  |     |                  clk_100|----*
+--                                  |     |                         |    |
+--         Clock_50 ----------*-----+---->|clock                    |    |         
+--                            |     |     +-------------------------+    |         
+--                            |     |                                    |            BCD_counter 
+--                            |     |                                    |         +---------------+  n0
+--                            |     |                                    | clk_100 |             n0|---------->|sevenseg|---> HEX0
+--                            |     |            Controller              *-------->|clock          |  n1
+--                            |     |     +-------------------------+              |             n1|---------->|sevenseg|---> HEX1
+--                            |     *---->|reset                    | BCD_rst      |               |  n2
+--                            |           |                         |------------->|reset        n2|---------->|sevenseg|---> HEX2 
+--                            *---------->|clock                    | BCD_go       |               |  n3
+--                                        |                         |------------->|enable       n3|---------->|sevenseg|---> HEX3 
+--          Key(3) ---------------------->|input                    |              |               |
+--                                        +-------------------------+              +---------------+
+--
+--                                    Fig.4.10. Functional block diagram of the stopwatch design example.    
+--
+-- 4.3.1. FREQUENCY GENERATOR 
+--
+-- Counter circuit is naturally a clock frequency divider or clock signal generator. For example, the four outputs of a 4-bit counter, as shown in Fig.4.11, can each be sued as a clock signal. If the frequency of input "clock" is f MHz, then 
+-- count(0) is clock signal at f/2 MHz, count(1) is at f/4 MHz, count(2) is at f/8 MHz, and count(3) is a clock at f/16 MHz. 
+--                                                     
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--         ......................................................
+--                                 
+--    Fig.4.11. Functional simulation waveforms of a 4-bit binary counter. 
+--
+-- For the stopwatch design, we need a frequency generator with a fixed frequency output to keep time. Here we will use a modul-N counter for that purpose. A modulo-N counter is a counter that counts from 0 to N-1. Usually a pulse signal is 
+-- generated when the count goes from N-1 to 0. Such pulse signal will occur only once every N cycles and thus at f/N MHz. Following is the "Clock_Gen.vhd" that generates a 100 Hz clock signal as specified by the stopwatch design. The variable 
+-- "loopcount" implements a module-250000 counter. Instead of generating a pulse signal, we directly toggle the output clock signal: clock_100 when "loopcount" goes from 249999 to 0. Therefore, the frequency of clock_100 is 50M/2*250000 Hz = 
+-- = 100 Hz. Fig.4.12 shows the RTL view of this circuit. 
+--
+--    LIBRARY IEEE;
+--    USE IEEE.std_logic_1164.all; 
+-- 
+--    ENTITY Clock_Gen IS 
+--       PORT(CLOCK_50 : IN STD_LOGIC; -- 
+--            RESET    : IN STD_LOGIC; 
+--            CLK_100  : BUFFER STD_LOGIC
+--       );
+--    END Clock_Gen; 
+--
+--    ARCHITECTURE alone OF Clock_Gen IS
+--    BEGIN 
+--       -- This will be a clock signal generator - with clock division, for example , the four outputs of 
+--       -- a 4-bit counter,  can each be used as a clock signal - dividing the frequency by 2, at each counter	
+--       -------------------------------------------------------------------------------------------------------
+--       -- This circuit generatea a 100 Hz clock from the 50 MHz clock. The singal clk_100 is initialized to
+--       -- '0' and is flipped each time loocount reaches 249999. Thus, the cycle time of clk_100 is decided by 
+--       -- 2 * 250000  = 500000; and the frequency of CLK_100 is 50 MHz/ 500000 = 100 Hz
+--       -------------------------------------------------------------------------------------------------------
+--       Clock_Gen_100Hz: PROCESS(CLOCK_50, KEY(0)) IS
+--          variable loopcount : integer range 0 to 250000;
+--       BEGIN 
+--          If(KEY(0) = '0') then -- async reset , active low
+--            CLK_100 <= '0';
+--             loopcount := 0;
+--          Elsif(rising_edge(CLOCK_50)) then		 
+--            if(loopcount = 249999) then 
+--       	    loopcount := 0; 
+--       		CLK_100 <= not CLK_100; -- flip clk_100 
+--       	 else 
+--       	    loopcount := loopcount + 1;
+--       	 end if; 
+--         End if;
+--       END PROCESS;  
+--    END ARCHITECTURE;
+--
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--                                 
+--      Fig.4.12. RTL view of "Clock_Gen".
+--
+--
+-- 4.3.2. BCD COUNTER 
+-- 
+-- The following is an example of a 2-digit BCD counter design. BCD treats a 4-bit binary number (or one hexadecimal digit) as it is a decimal digit. As such, we need to check when the digit is '9' before we incrment it and if so, 
+-- we will artificially force the result to '0' instead of x'A' or 10. In the following, n0 and n1 are bot declared as "std_logic_vector(3 downto 0)" and are used to rerpesent the decimal digits. 
+--
+--    BCD_counter: PROCESS(CLOCK, RESET) IS 
+--    BEGIN
+--       IF(RESET = '1') THEN -- asynchronous reset, active high
+--          n0 <= b"0000";  -- (n0 - x 10 [msec])
+--    	    n1 <= b"0000";  -- (n1 : x 100 [msec])
+--      ELSIF( (CLOCK'event and CLOCK = '1') and ENABLE = '1') THEN 
+--         If(n0 = b"1001") then -- when n0 = 9 , reset it to 0
+--            n0 <= b"0000";
+--    		  If(n1 = b"1001" ) then -- when n1 = 9, reset n1 to 0
+--               n1 <= b"0000";			
+--    		  Else 
+--    		     n1 <= n1 + 1; -- when n1 /= 9, inc n1
+--    		  End If;
+--         Else 
+--    	      n0 <= n0 + 1; -- when n0 /=9 ,inc n0
+--         End if;
+--       END IF;
+--    END PROCESS;
+--
+-- The "BCD_counter.vhd" shown below was an expansion of the above design from two BCD digits to four BCD digits. Also, the gated clock scheme is used to include an "ENABLE" signal. The "BCD_counter" will count only when "ENABLE" = '1'. 
+-- This is essential feature for the stopwatch design. Fig.4.13 shows the RTL view of the "BCD_Counter" design. Note that the signal "ENABLE" is being connected to the "ENA" input of all four registers. This means that the EDA tool is 
+-- caoapable of recognizing that the use of the "ENABLE" signal is consistent with the "enable" function of reisters. Remember that , simply calling a signal "ENABLE" does not invoke such recogniziton. 
+--
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    USE IEEE.NUMERIC_STD.ALL;
+--    
+--    -- T2-digit BCD counter design. BCD treats a  4-bit binary number (or one hexadecimal digit)
+--    -- as if tis a decimal digit. As such, we need to check when the digit is '9' , before we 
+--    -- increment it and if so, we will artificially force the result to '0' instead of 0xA or 10.
+--    -- n0 and n1 are both declared as "std_logic_vecto(3 downto 0) are used to represent the decimal digits.
+--    ENTITY BCD_counter IS 
+--       PORT(
+--         CLOCK     : IN STD_LOGIC;
+--    	 RESET    : IN STD_LOGIC;
+--         ENABLE    : IN STD_LOGIC;
+--    	 n0, n1, n2, n3 : BUFFER UNSIGNED(3 downto 0)
+--       );
+--    END ENTITY BCD_counter;
+--    
+--    
+--    -- Also a gated clock scheme is used to include an "ENABLE" signal. The "BCD_counter" will count only when 
+--    -- "ENABLE" = '1';
+--    
+--    ARCHITECTURE alone OF BCD_Counter IS 
+--    -- 
+--    BEGIN 
+--    
+--       Running_Counter: PROCESS(CLOCK, RESET, ENABLE) IS
+--       --
+--       BEGIN
+--        IF(RESET = '1') THEN -- asynchronous reset, active high
+--           n0 <= b"0000";  -- (n0 - x 10 [msec])
+--    		 n1 <= b"0000";  -- (n1 : x 100 [msec])
+--    		 n2 <= b"0000";  -- (n2 : x 1 [sec])
+--    		 n3 <= b"0000";  -- (n3 : x 10 [sec])
+--    	  ELSIF( (CLOCK'event and CLOCK = '1') and ENABLE = '1') THEN 
+--    	     If(n0 = b"1001") then -- when n0 = 9 , reset it to 0
+--    	        n0 <= b"0000";
+--    			If(n1 = b"1001" ) then -- when n1 = 9, reset n1 to 0
+--    	            n1 <= b"0000";
+--    				If(n2 = b"1001") then 
+--    				    n2 <= b"0000";
+--    					If(n3 = b"1001") then 
+--    					   n3 <= b"0000";
+--    					Else 
+--    					   n3 <= n3 + 1;
+--    					End If;
+--    			    Else
+--                       n2 <= n2 + 1; -- when n1 /= 9, inc n1
+--                    End If;				
+--    			Else 
+--    			   n1 <= n1 + 1; -- when n1 /= 9, inc n1
+--    			End If;
+--    	     Else 
+--    		    n0 <= n0 + 1; -- when n0 /=9 ,inc n0
+--    	     End if;
+--          END IF;
+--       END PROCESS;
+--    
+--    END ARCHITECTURE alone;
+--
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--         ............................
+--                                 
+--      Fig.4.13. RTL view of "BCD_counter".
+--
+-- 4.3.3. CONTROLLER
+--
+-- In this design example, the user operates the stopwatch with just one pushbutton: KEY(3). After initialization, the stopwatch display should read "0000". To initiate the stopwatch, the user will press and hold the pushbutton. 
+-- Once the pushbutton is released, the counting stops and the stopwatch stays at its final time count. After that, the user may clear the display by pressing the pushbutton and releasing it. The stopwatch essentially goes back 
+-- to its initial state after the display is cleared. Throughout this book, KEY(0) is used to emulate the power-up reset. It is easily to get confused when we are using other pushbutton as user input device. Nevertheless, KEY(0)
+-- is not part of the input device and does not involve in circuit behavior. From the original design shown in Fig.4.10, we see that the main function of the "controller" is to produce two control signals for the "BCD_counter".
+-- The signal "brst" will be used by the "BCD_counter" as its "reset" signal. The signal "bgo" will be used by the "BCD_counter" as its counting enable signal. We may simmarize the functionalities of these control signals as in 
+-- Table 4.4. 
+--
+--    +-----+-----+--------------------------------------------------+
+--    |brst |bgo  |BCD_counter                                       | 
+--    +-----+-----+--------------------------------------------------+
+--    |  0  |  0  |No counting; display shows the last time count    |
+--    |  0  |  1  |Counting; display shows the running time count    |
+--    |  1  |  0  |At reset, display = x"0000"                       |
+--    |  1  |  1  |At reset, display                                 |
+--    +-----+-----+--------------------------------------------------+
+--     Table 4.4. Functions of control signals: "brst" and "bgo" 
+--     
+-- Based on the design of "BCD_counter" and its definitions of the two control signals as shown in Table 4.4, we may construct a FSM implementing the given design specifications. The FSM should be initialized so that "brst"='1' 
+-- and "bgo"='0'. The stopwatch display is x"0000" and no counting. When the user presses KEY(3), or "input" = '0', we should immediately provide "brst"='0' and "bgo"='1'. This will take "BCD_counter" out of the reset state and 
+-- start counting. When the FSM detects that KEY(3) has been realeased, or "input"='1', the control signals should change to "brst"='0' and "bgo"='0'. This stops the "BCD_counter" from counting but did not reset it. The BCD 
+-- displays will remain at the last time count value just when KEY(3) was released. Finally, when the user presses KEY(3) again, the FSM changes the control signals back to "brst"='1' and "bgo"='0', same as just after the 
+-- initialization. The above behavioral description can be drawn into a flowchart as in Fig.4.14, or astate diagram as in Fig.4.15. The design of a FSM is all about behavior modeling. From Fig.4.10, we only see that we need a 
+-- controller and that this controller will receive three inputs: "clock", "reset" and "input", and produce two outputs: "brst" and "bgo". These are the structural information. Table 4.4 shows how the control signals, "brst" and 
+-- "bgo", will work on the "BCD_counter", and thus provides the functional information. The behavioral information is actually described in the problem statement or design specification. Fig.4.14 and 4.15 demonstrate how to 
+-- directly translate design specifications to behavioral models using either a flowchart or a state diagram. Frig.4.16 shows the RTL view of the cotnroller after compilation. Fig.4.17 is the state machine view of the FSM depicted 
+-- in Fig.4.14 and 4.15. 
+--
+--                          
+--                               +-------------+      . . .                  
+--                               | bgo <= '0'  |    .       .   
+--                               | brst <= '0' |   .   rst   . 
+--                               +-------------+    .       .                                       +-------------+
+--                                                    . . .                                         | bgo <= '0'  |
+--                                                      |                                       ^   | brst <= '0' |  
+--         *------------------------------------------->|                                      / \  +-------------+  
+--         |                                            |                                     /rst\                                                 +-------------+
+--         |                                            v                                    +-----+                                                | bgo <= '0'  |
+--         |                            no    -------------------                                 \                                                 | brst <= '0' |                
+--         *<--------------------------------/    Input = '1' ?  \                                 \                                                +-------------+                         
+--         |                                 \                   /                                  v . . .                     . . .                     . . .                     . . .   
+--         |                                  -------------------                                   .      .     input='1'     .     .   input='0'       .     .                   .      .-----* 
+--         |                                            |                                     *----.  wait1 .---------------->. wait2 .---------------->.  act1 .---------------->. wait3  .    | Input='0'
+--         |                    *---------------------->*                            input='0'|     .      .                   .     .                   .     .                   .      .<----*
+--         |                    |                       |                                     *----->. . .                      . . .                     . . .                     . . .   
+--         |                    |                       v                                               ^                       |   ^                                                /        
+--         |                    |      no     -------------------                                        \                      |   |                                               /                        
+--         |                    *------------/   Input = '0' ?   \                                        \                     *---*        Input='0'                             /                         
+--         |                                 \                   /                                         \                 input='1'        *---*                               /
+--         |                                  -------------------                                           \                                 |   |                              /
+--         |                                            |                                                    \                                v   |                             /
+--         |                                            | yes                                                 \        . . .                  . . .             . . .          /
+--         |                                            |                                                      \      .     .                .     .           .     .        /
+--         |                                            v                                                       *----.  act3 .--------------. wait4 .<--------.  act2 .------*
+--         |                                  +-------------------+                                                   .     .    Input='1'   .     .           .     . 
+--         |                                  |      bgo <= '1'   |                                                    . . .                  . . .             . . .  
+--         |                                  |     brst <= '0'   |                                               +-------------+                           +-------------+
+--         |                                  +-------------------+                                               | bgo <= '0'  |                           | bgo <= '0'  |
+--         |                                            |                                                         | brst <= '0' |                           | brst <= '0' |
+--         |                       *------------------->*                                                         +-------------+                           +-------------+
+--         |                       |                    |                                                        
+--         |                       |                    v                                                             Fig.4.15. State diagram of the Stopwatch controller
+--         |                       |    no    -------------------  
+--         |                       *---------/   Input = '1' ?   \ 
+--         |                                 \                   / 
+--         |                                  -------------------  
+--         |                                            |                                                                
+--         |                                            | yes
+--         |                                            |
+--         |                                            v
+--         |                                 +-------------------+
+--         |                                 |      bgo <= '0'   |
+--         |                                 |     brst <= '0'   |
+--         |                                 +-------------------+                                
+--         |                                            |
+--         |                       *------------------->*     
+--         |                       |                    |
+--         |                       |                    v
+--         |                       |    no      --------------- 
+--         |                       *-----------/ Input = '0' ? \
+--         |                                   \               /                 
+--         |                                    ---------------                  
+--         |                                            | yes
+--         |                                            |    
+--         |                                            v
+--         |                                    +----------------+ 
+--         |                                    |   bgo <= '0'   | 
+--         |                                    |   brst <= '1'  | 
+--         |                                    +----------------+
+--         |                                            |
+--         |                                            |
+--         *--------------------------------------------*
+--
+--             Fig.4.14. Flowchart of the Stopwatch controller.
+--
+--
+--    ENTITY Controller IS 
+--       PORT(
+--          RESET : IN std_logic;
+--    	  CLOCK : IN std_logic;
+--    	  INPUT : IN std_logic;
+--    	  bgo   : OUT std_logic;
+--    	  brst  : OUT std_logic
+--       );
+--    END ENTITY;
+--    
+--    
+--    ARCHITECTURE FSM_behav OF Controller IS 
+--       -- The state names for the Controller FSM 
+--       TYPE FSM_state_type IS (wait1, wait2, act1, wait3, act2, wait4, act3);
+--       SIGNAL FSM : FSM_state_type;
+--    BEGIN
+--       --------------------------------------------------------------------------------------------
+--       -- This process creates a finite state machine (FSM) with state variable FSM defined above.
+--       -- It examines the filtered KEY3 (INPUT) and contro the BCD_counter so it behaves like a 
+--       -- stopwatch.
+--       --------------------------------------------------------------------------------------------
+--       Stopwatch_behav : PROCESS(CLOCK, RESET) IS 
+--       --
+--       BEGIN
+--          IF(RESET = '0') THEN -- Master reset 
+--    	     FSM <= wait1;
+--    		 brst <= '1';
+--    		 bgo  <= '0';
+--    	  ELSIF(CLOCK'event AND CLOCK='1') THEN 
+--    	     CASE FSM IS 
+--                WHEN wait1 =>	
+--                   if(INPUT = '1') then 
+--                      FSM <= wait2;
+--                   end if;
+--                WHEN wait2 =>
+--                   if(INPUT = '0') then 
+--                      FSM <= act1; 
+--                   end if;
+--                WHEN act1 =>
+--    			   brst <= '0'; -- disable reset BCD counter
+--                   bgo  <= '1'; -- start BCD counter 
+--    			   FSM  <= wait3; 
+--                WHEN wait3 =>
+--    			   if(INPUT = '1') then  
+--    			      FSM <= act2;
+--    			   end if; 
+--    			WHEN act2 =>
+--    			   bgo <= '0';  -- stop BCD counter 
+--    			   brst <= '0'; -- disable reset BCD counter
+--    			   FSM <= wait4;  
+--    			WHEN wait4 =>
+--    			   if(INPUT = '0') then 
+--    			      FSM <= act3; 
+--    			   end if;
+--                WHEN act3 =>
+--                   bgo  <= '0';   -- stop BCD counter 
+--                   brst <= '1';  -- reset BCD counter 
+--                   FSM  <= wait1; 
+--                WHEN OTHERS =>
+--                   FSM  <= wait1;			
+--    	     END CASE;
+--    	   END IF;
+--       END PROCESS;
+--    
+--    END ARCHITECTURE;
+--
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--         .......................................                            .......................................
+--                                                                                                    
+--      Fig.4.16. RTL view of the Stopwatch controller.          Fig.4.17. State Machine view of the Stopwatch controller's FSM. 
+--
+--
+-- 4.3.4. HEX-TO-SEVENSEG AND DEBOUNCE 
+--
+-- The last two components of the stopwatch design, as shown in Fig.4.10, are "sevenseg" and "debounce". The following is the content of "sevenseg_.vhd". Fig.4.18 shows the RTL view of the circuit after compilation. The use of "WHEN-ELSE" 
+-- statement resulting in a circuit constructed from multiplxers. This is a combinational circuit and therefore has no "clock" or "Reset" and no register in the circuit. 
+--
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    USE IEEE.NUMERIC_STD.ALL;
+--    
+--    -- This is the 7-segment decoder for the 4 digit HEX displays. 
+--    -- Note: This purely a combinational circuit and therefore has no "clock" or "reset" and no register in the circuit.
+--    ENTITY sevenseg IS 
+--      PORT(
+--        ain  : IN  std_logic_vector(3 DOWNTO 0);
+--        aout : OUT std_logic_vector(6 DOWNTO 0)
+--      );
+--    END ENTITY sevenseg;
+--    
+--    
+--    ARCHITECTURE decoder OF sevenseg IS 
+--    ---
+--    BEGIN
+--       aout <= "1000000" when ain = "0000" else -- 0
+--               "1111001" when ain = "0001" else -- 1
+--    		   "0100100" when ain = "0010" else -- 2
+--    		   "0110000" when ain = "0011" else -- 3
+--    		   "0011001" when ain = "0100" else -- 4
+--    		   "0010010" when ain = "0101" else -- 5
+--    		   "0000010" when ain = "0110" else -- 6
+--    		   "1111000" when ain = "0111" else -- 7
+--    		   "0000000" when ain = "1000" else -- 8
+--    		   "0011000" when ain = "1001" else -- 9
+--    		   "0001000" when ain = "0100" else -- A
+--    		   "0000011" when ain = "0101" else -- B
+--    		   "1000110" when ain = "0110" else -- C
+--    		   "0100001" when ain = "0111" else -- D
+--    		   "0000110" when ain = "1000" else -- E
+--    		   "0001110" when ain = "1001" else -- F
+--    		   "1111111" ; -- default case   
+--    END ARCHITECTURE;
+--
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--           .......................................     
+--                                                       
+--    Fig.4.18. Hexadecimal to 7-segment display converter. 
+--
+-- The content of "debounce.vhd" is listed below. The pushbutton is a mechanical device that translates the user action of pressing KEY(3) to the physical contact of metal to a voltage that we may detect as the signal level 
+-- for KEY(3). Unfortunately, the physical contact is never as clean and thus the initial signal right after the key press is "bouncing" between high and low voltage levels. The voltage level will eventually settle down to 
+-- "low" as KEY(3) is active-low. The debounce circuit was designed to remove the "bouncing" portion of the input signal. Actually, we also use the same circuit as a signal filter later in the PS/2 keyboard receiver design. 
+-- The principle of this debounce circuit is to contously read the signal from the input "pin" and feed it to a shift register. The width of the shift register is determined by the generic map parameter: "CYCLES". The 
+-- "output" changes its value only when all flip-flops in the shift register are holding the same logic value. This means that when we examine the signal "output" the changes from one logic value to another will be decisive 
+-- and no bounce. The DE1-SoC (and DE10-Standard) board has included on-board debounce circuit for all its pushbuttons and therefore no need for the debounce circuit. Fig.4.19 shows the RTL view of the "debounce" circuit 
+-- after compilation with CYCLES = 8. This design uses the "for-loop" VHDL statement. This will be introduced in Chapter 10. 
+--
+--    LIBRARY IEEE;
+--    USE IEEE.std_logic_1164.ALL;
+--    
+--    ENTITY debounce IS 
+--    GENERIC(
+--       CYCLES : natural := 8;
+--    );
+--    PORT(
+--       pin    : IN  std_logic;
+--       output : OUT std_logic;
+--       clock  : IN  std_logic
+--    );
+--    END ENTITY;
+--    
+--    
+--    ARCHITECTURE RTL of debounce IS 
+--       signal shift : std_logic_vector (CYCLES-1 downto 0);
+--    BEGIN 
+--       Process(clock) is 
+--          variable is_HIGH : boolean;
+--    	    variable is_LOW  : boolean;
+--       Begin  
+--          if(rising_edge(clock)) then 
+--    		   shift <= shift(DEB_CYCLES-2 downto 0) & pin;
+--    		   is_HIGH := true;
+--    		   is_LOW  := true;
+--    		
+--    		   for i in (DEB_CYCLES-1) downto 0 loop 
+--    		      if(shift(i) = '1') then 
+--    		         is_LOW := false;
+--    		      elsif(shift(i) = '0') then 
+--    		         is_HIGH := false;
+--    		      end if;
+--    		   end loop;
+--    	     
+--    	       if(is_LOW) then 
+--    		      output_deb <= '0';
+--    	       elsif(is_HIGH) then 
+--    		      output_deb <= '1';
+--    		   end if;
+--    	    end if;
+--       End Process;
+--       
+--    END ARCHITECTURE;
+--
+--
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--       .......................................     
+--                                                       
+--    Fig.4.19. Debounce circuit with 8-cycle delay.
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

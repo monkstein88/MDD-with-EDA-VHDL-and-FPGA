@@ -1,0 +1,76 @@
+-- 1. DIGITAL DESIGNS WITH EDA AND FPGAs
+-- 
+-- Modern digital designs are characterized by the use of the electronic design automation (EDA) tools, and the field programmable gate arrays (FPGAs). An EDA tool can take a high-level description of a digital circuit and translate that
+-- into real hardware. By "high-level" we mean that many fine details such as the Boolean equations can be omitted and that the functions or behaviors of the digital circuits can be described directly. Most EDA tools support the schematic 
+-- capture as a method of design entry. However, drawing a schematic for a fairly large digital circuit can be a daunting task; not to mention that a drawing of wires and logic gates can be impossible to debug as the circuit complexity 
+-- increases. On the other hand, the hardware description language (HDL) can describe a digital circuit in a high-level language. The high-level description of the digital hardware enables the development of much more complex digital 
+-- systems due to its structural approach and the relative ease for debugging. In modern digital designs, digital hardware is described in HDL and synthesized by an EDA tool.
+--
+-- The FPGAs can realize the digital circuits in hardware almost instantly. Many FPGAs are RAM-based, meaning that the configuration can be downloaded onto the FPGA as if writing to a random access memory (RAM). A configuration of an  
+-- FPGA is the equivalent of a softwawre program on a computer, which decides the digital circuit currently being implemented. FPGAs are available from many FPGA companies, with various capacities, internal structures and built-in features 
+-- Nevertheless, the genral trend is toward ever larger FPGAs with ever increasing number of features. A complete digital system can be realized on a single modern FPGA chip with ease. Nevertheless, EDA tools are required to handle most of 
+-- the designing process. 
+--
+-- Modern digital designs can be extremely complex in its hardware and very rich in its functionalities. Simple embedded systems, such as those found in the home appliances, the data acquistion devices and the computer I/O devices; can 
+-- potentially be implemented as custom digital systems. Such a paradigm shift or upward migration of custom digital hardware is possible with the continued advancements of EDA tools and FPGAs. Modern digital designs heavily rely on the  
+-- trio of EDA tools, HDL and FPGAs. This relationship is shown in Fig. 1.1. The design idea is first described in HDL so that the EDA tool can understand it. We weill use the IEEE VHDL (VHSIC Hardware Description Language) in this book. 
+-- The EDA tool then synthesizes the VHDL descriptions and produces a FPGA configuration. Once the configuration is downloaded onto the FPGA, the FPGA "realizes" the digital circuit. With the help of the FPGA development board, the digital 
+-- circuit can be put into the real-life environment and the designer can verify that the design is realized as intended. 
+--
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--
+--      Fig. 1.1 Modern Digital Designs with EDA, VHDL and FPGA                   
+--
+-- 1.1 Overview 
+--
+-- The main properties of modern digital designs may be summarized as: hierarchical, reusable, standardize and behavioural.
+--
+--    I. Hierarchical: A complex digital circuit is typically built with many layers. Using the basic logic gates and flip-flops, the register transfer level (RTL) components, such as data registers, adders and multiplexers, are built first.  
+--    These RTL components are then used as building blocks to build larger circuits with more features and functions. This process may be repeated as many times as the design requires until a complex system is build. Chapter 3 will introduce 
+--    the design and VHDL descriptions of many RTL components. Hierarchical nature of a complex digital system means that the digital system is constructed from many components each with a distinct boundary. Therefore, a design team working on
+--    a complex digital system could easily divide the work among the team members. Also, lower level components developed for one digital system may be preserved so that they can be used later in the developments of other digital systems. 
+--    These proven designs may be collected in-house in the form of a proprietary design library. The proven designs may also be traded as intellectual properties so others may use them in their own designs. 
+--
+--    II. Reusable: Building complex digital system from scratch is not only time consuming but also extremely inneficient. If a digital circuit has been tested thoroughly, this circuit could be reused in later designs. This is particular useful for 
+--    circuits that have been designed according to certain well-known conventions or standards. For example, the PS/2 interface circuit, to be presented in Chapter 5, is reused repeatedly in later chapters. Proven designs can be traded as 
+--    intellectual property (IP) cores. IP cores exist at almost any level, from CPU, memory, Ethernet interface, to multiplexers and registers. For example, DE1-SoC (and DE10-Standard) board uses an Altera/Intel Cyclone V SoC FPGA. This FPGA 
+--    has a built-in ARM processor. This ARM processsor is an IP form ARM but is manufactured by Altera/Intel as part of their Cyclone V SoC FPGA. Modern digital designs mean not only the creations of reusable IP cores, but aslo the incorporation 
+--    of IP cores in the designs. The functionalities of these reusable components are known but the circuit details are typically unknown. Designers need to adhere to the IP's signal and timing specifications to properly communicate and control 
+--    these IP cores. This is true even for the in-house library components since they may be built by other designers sometimes ago. Thus, standardization is very important. 
+--
+--    III. Standardized: IEEE VHDL is a standard hardware description language supported by most EDA software tools. VHDL codes are portable, provided that the designer did not use any proprietary features and functions specific to a particular 
+--    EDA tool. In other words, standardization provides portability and reusability. The same principle applies to hardware digital circuits. Standartdization may be due to convention, by organizations such as IEEE, or from industrial practices. 
+--    The term RTL loosely defines a set of conventionally well-known digital functions. For instance, a 32-adder adds two 32-bit numbers and produces a 32-bit sum. A 32-bit adder may be realized in hardware differently, but, its function will  
+--    always be the same. There are many de facto and/or industrial standards for interfacing hardware circuits. In this book, we will cover PS/2, VGA, and I2C, etc.
+--
+--    IV. Behavioral or Algorithmic: Instead of describing a digital circuit with a set of Boolean equations, complex digital circuits are often described in its algorithm or behavior. This can be seen in the designs of sequential circuits of 
+--    finite state machines (FSMs). A sequential circuit is usually designed to exhibit particular behavior such as detecting a desired input seuqence. If this circuit is described only in Boolean equations, we will need sever steps to reconstruct 
+--    its state diagram and eventually figure out what the circuit is doing. Conversely, when we describe an FSM using a state diagram, the circuit behaviour is clearly defined, but its actual hardware realization will take several steps to achive.
+--    In modern digital desings, the state diagram (or often flowchart) can be directly described in VHDL and then EDA tool will fill-in the details and produce a hardware implementation of the FSM. The use of algorithm-like depiction is often 
+--    necessary when the behavior is very complex. 
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

@@ -1,0 +1,5 @@
+- Question:
+From DE1's schematic, find out whether pull-up or pull-down resistors are used for the LEDs, SWs, and KEYs. Also, find out whether they are active-high or active-low? For example, 7-segment displays are active-low: send a '0' to turn on a 
+segment and send a '1' to turn the segment off.
+
+- Answer: 

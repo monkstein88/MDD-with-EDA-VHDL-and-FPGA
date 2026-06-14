@@ -1,0 +1,134 @@
+-- TEXT VIDEO
+--
+-- This chapter introduces the design of a video interface with hardware bitmap fonts. Instead of dealing with one pixel on screen at a time, we will be dealing with predefined 
+-- characters, symbols, sprites or objects. The primary application is of course for the text video. In typical software methods, fonts are stored in files and are constructed 
+-- onto screen one pixel at a time when when displaying a character. Many embedded systems were designed with direct hardware support similar to the method to be presented here. 
+-- The idea is to have the bitmap fonts stored in a ROM. We may also refer to it as a lookup table or a font table. The ROM holding the bitmap fonts is embedded in the video 
+-- interface circuit such that the hardware will provide the appropriate pixel RGB signals at the correct time. The disadvantage of this hardware technique is that the 
+-- selection of fonts is often limited. In fact, the design examples in this chapter will have only one set of fonts.
+--
+-- 7.1 VGA Interface with Hardware Font Table
+--
+-- 7.1.1. HARDWARE ORGANIZATION
+--
+-- The functional block diagram shown below gives the video interface circuit with a font table. At the first glance, this design is essentially an extension of previous figures
+-- from Chapter 6 (VRAM) with the font table ROM added. However, the major difference here is that the Video RAM is not storing color information but the 7-bit ASCII codes. Each
+-- ASCII code corresponds to a pre-stored font in the font table. A total of 128 character fonts are supported.
+--
+--
+--                             +--------------------------------------------------------------------------------------------------------------------> VGA_PCLK
+--                             |                                                                             
+--                             |     (VGA_driver : process)                        +----+                       +----+        +----+
+--             (vga_pll.qip)   |       +------------+  hs1                         | /\ |    hs2                | /\ |  hs3   | /\ |                      
+--                 +------+    |       |            |----------------------------->|/__\|---------------------->|/__\|------->|/__\|-----------------> VGA_HS       
+--   CLOCK -*----->|      |    |pclock |            |                              +----+                       +----+        +----+
+--          |      | PLL  |----*------>|   Timing   |                              +----+                       +----+        +----+
+--   RESET -+--*-->|      |    |       |  Circuit   |  vs1                         | /\ |    vs2                | /\ |  vs3   | /\ |
+--          |  |   +------+    |       |            |----------------------------->|/__\|---------------------->|/__\|------->|/__\|-----------------> VGA_VS
+--          |  |               |       |            |                              +----+                       +----+        +----+
+--          |  +---------------+------>|            |                              +----+                       +----+     
+--          |                  |       |            |  b1                          | /\ |    b2                 | /\ |
+--          |                  |       |            |----------------------------->|/__\|---------------------->|/__\|-------------------------------> VGA_BLANK
+--          |                  |       |            |                              +----+                       +----+
+--  		|                  |       |            |                                      +----+ FX1           +----+                3
+--  		|                  |       |            | X   10          X(2:0)   3           | /\ |-------/------>| /\ |----------------/----------------+
+--  		|                  |       |      hcount|------/------*------------/---------->|/__\|       3       |/__\| FX2                             |
+--  		|                  |       |            |             |                        +----+               +----+                                 |
+--  		|                  |       |            | Y    9      |   Y(2:0)   3           +----+                              +-----------+           |
+--  		|                  |       |      vcount|------/--*---+------------/---------->| /\ |------------+                 |           |           |
+--  		|                  |       |            |         |   |                        |/__\|            | FY              |    Font   |           |
+--  		|                  |       +------------+   +-----+---+                        +----+            |                 |   Table   |        |\ | 
+--  		|                  |                        |     |                                              |      pclock     |           |        | \v 
+--          |                  +------------------------+-----+----------------------------------------------+---------------->|clock      |        |  \            
+--          |                  |                        |     | Y(8:3)                                       |                 |           | font   | M |          
+--          |                  |                        |     /6                   +---------------------+   |                 |           |---/--->| U |------> VGA_R, VGA_G, VGA_B
+--          |                  |                 X(9:3) |     |                    |      Video RAM      |   |  3              |           |   8    | X |
+--          |                  |                       7/     +------->|    13     |                     |   +--/---->|  10    |           |        |  /
+--          |                  |                        |              |-----/---->| address_a           |            |---/--->|address    |        | /
+--          |                  |                        +------------->|           |                     |     char   |        |           |        |/
+--          |                  |                                           "-"---->| data_a          q_a |------/---->|        |           |
+--          |                  |                                           '0'---->| wren_a              |      7              +-----------+
+--          +------+           +-------------------------------------------------->| clock_a             |          
+--                 |                   13                                          |                     |          
+--   MEM_ADDR -----+-------------------/------------------------------------------>| address_b           |          
+--                 |                                                               |                     |
+--    MEM_IN ------+-------------------/------------------------------------------>| data_b          q_b |---+
+--                 |                   7                                           |                     |   |
+--    MEM_WR ------+-------------------------------------------------------------->| wren_b              |   |
+--                 |                                                               |                     |   |
+--                 +-------------------------------------------------------------->| clock_b             |   |
+--                                                                                 +---------------------+   |          
+--                                                                                     (vga_vram.qip)        |
+--                                     7                                                                     |
+--   MEM_OUT <-------------------------/---------------------------------------------------------------------+
+--                                                                      
+--                                   Functional block diagram of the VGA interface ("VGA_font") with a built-in bitmap font table
+--
+--                    TX=0                   TX=1                      TX=2                 TX=3
+--         X= 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F 10 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--       Y=0|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         1|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         2|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--  TY=0   3|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         4|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         6|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         7|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+
+--         8|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         9|  |  |  |  |  |  |  |  I  |  |  | X| X|  |  |  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         A|  |  |  |  |  |  |  |  I  |  | X|  |  | X|  |  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         B|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--   TY=1   +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         C|  |  |  |  |  |  |  |  I  | X| X| X| X| X| X|  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         D|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         E|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         F|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+
+--        10|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--        11|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--          |  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--
+--                               Displaying the 8 x 8 character fonts on the VGA screen
+--
+--
+-- The design example shown here works on VGA (640 x 480 @ 60 Hz). The fonts are 8 x 8 bitmap fonts, one for each character. The fixed-size bitmap fonts are hardwired so it will 
+-- always start at a location whose coordinate "X" and "Y" are both divisible by 8. The figure above, shows the letter 'A' and 'B' on the screen. Character "B" is located at 
+-- "TX" = 2 and "TY" = 1, where "TX" and "TY" are the screen coordinate for the text. As shown in the figure, letter "B" is constructed from 64 pixels aranged in eight rows ("Y"= 
+-- x"8" to x"F"); each row with eight pixels ("X" = x"10" to x"17"). Mathematically, TX = X/8 and TY = Y/8.  In digital designs, X is a 10-bit number for its range of 0 to 
+-- 639 and Y is a 9-bit number for up to 479; then TX = X(9 downto 3) and TY = Y(8 downto 3). In the first figure, "address_a" of the Video RAM is a 13-bit address formed by: 
+--
+--   Y(8 downto 3) & X(9 downto 3);
+--
+-- The last three bits of "Y" represents the row number of a character as shown in the second figure above. After one cycle delay, we call these three bits: "FY" in the first figure.
+-- As explained in Chapter 6, this one cycle delay is to syncrhonize "FY" with "char" because the Video RAM is a "RAM: 2-PORT" with mandatory input registers but no output register.
+-- Video RAM's data output "char" are 7-bit ASCII codes. Due to the arrangement of pixel data in the font table, the memory address to the font table is formed by:
+--
+--   char & FY; 
+--
+-- The last three bits of "X" represent the location of individual pixel in each row of the font, as shown in the second figure. After two cycles of delays, we call these three bits:
+-- "FX2". From the first figure, we see that "FX1" is syncrhonized with "char" and "FY". The font table will bring another one cycle delay before it produces its 8-bit output "font".
+-- "FX2" will synchronize with "font". The multiplexer is 8-to-1 multiplexer to output "Font" one bit at a time according to "FX2". Remember that "FX2" is a 2-cycle delayed version of 
+-- "X(2 downto 0)". This is consistent with that shown in second figure. The numbering scheme of "X" is from left to right,this is in reverse of what we usually number the bits in a 
+-- "std_logic_vector". Therefore, "font" is defined as "std_logic_vector(0 to 7)", so the following VHDL description accurately describes the 8-to-1 multiplexer. 
+--
+--   VGA_R <= (others => font(to_integer(unsigned(FX2))));
+--
+-- Finally, the synchronization signals: "VGA_HS" and "VGA_VS" are delayed for three cycles and "blank" is delayed for two cycles, because this design has one more layer of memory 
+-- compared to that in the last chapter (Chapter 6).
+--
+--

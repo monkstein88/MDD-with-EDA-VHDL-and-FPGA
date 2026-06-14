@@ -1,0 +1,5 @@
+- Question:
+Use enumeration type construction to define a type called grade which includes: 'A', 'B', 'C', 'D', 'F', 'I', and 'NW'. 
+
+
+- Answer: 

@@ -1,0 +1,6 @@
+-- Problem: 
+-- Add an "assert and report" for the "debounce.vhd" such that the maximum number for "CYCLES" is limited to 16. The "severity_level" is "warning". There is no need to stop the synthesis process since a debounce circuit with 
+-- CYCLES > 16 can still be created but, in this case, is not recommended.
+
+
+

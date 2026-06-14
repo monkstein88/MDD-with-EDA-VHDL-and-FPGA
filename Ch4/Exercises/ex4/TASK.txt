@@ -1,0 +1,14 @@
+- Question:
+  Design a FSM that controls the ON/OFF of LEDR(0) through SW(1 downto 0). To turn ON/OFF LEDR(0), the user must follow the following procedure: 
+  
+     (i) SW(1 downto 0) = "00"  --> LEDR(0)='0' or Turn OFF light
+	(ii) SW(1 downto 0) = "01"  
+   (iii) SW(1 downto 0) = "11"  
+	(iv) SW(1 downto 0) = "10"  --> LEDR(0)='1' or Turn ON light
+	 (v) SW(1 downto 0) = "11"  
+    (vi) SW(1 downto 0) = "01" 
+   (vii) SW(1 downto 0) = "00"  --> Same as step (i); turn OFF light; repeat  
+  
+  If the user did not follow the proper sequence, the FSM will jump back to either step (i) when light OFF or step (iv) when light is ON. Perform the steps 'a' through 'f' as in previous problem. 
+  
+- Answer: 

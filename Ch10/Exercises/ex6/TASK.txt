@@ -1,0 +1,67 @@
+-- Problem: 
+-- Use "With-Select-when" statmenet in section 10.3.1. to decribe the multiplexer circuit in Chapter 3 Fig.3.3
+--
+--             
+--                   +--+ 
+--                   |   \   
+--        A -----/-->|00  \  
+--               8   |     \                       +--+ 
+--        B -----/-->|01  M |        G             |   \   
+--               8   |    U |----------------/---->|00  \  
+--        C -----/-->|10  X |                8     |     \ 
+--               8   |     /        H -------/---->|01  M |
+--        D -----/-->|11  /^                 8     |    U |----/----> W 
+--               8   |   / |        J -------/---->|10  X |    8
+--                   +--+  |                 8     |     / 
+--                         |            *----/---->|11  /^
+--              Sel ---/---*            |    8     |   / | 
+--                     2                |          +--+  | 
+--                                      |                |
+--                                      |                |
+--                       +---+          |                |
+--                       |    \         |               team
+--            E ----/--->| 0   \        | 
+--                  8    |    M |   K   | 
+--                       |    U |-------* 
+--                       |    X | 
+--            F ----/--->| 1   /  
+--                  8    |    /^  
+--                       +---+ |  
+--                             |  
+--                  grp -------*  
+--
+--    Fig.3.3 Multi-layer or hierarchical multiplexer structure implies selecting signals
+--    G <= A when Sel = "00" else
+--         B when Sel = "01" else 
+--         C when Sel = "10" else 
+--         D;
+--    K <= E when grp = '0' else 
+--         F;
+--    W <= G when team = "00" else 
+--         H when team = "01" else 
+--         J when team = "10" else 
+--    	   K;
+--
+-- 
+-- Answer:
+--
+--   with Sel select 
+--       G <= A when "00",
+--         <= B when "01",
+--         <= C when "10",
+--         <= D when "11" ; -- others
+--   with grp select 
+--       K <= E when '0',
+--         <= F when '1'; 
+--   with team select 
+--       W <= G when "00",
+--         <= H when "01",
+--         <= J when "10",
+--         <= K when "11";
+-- 
+--
+--
+--
+--
+--
+--

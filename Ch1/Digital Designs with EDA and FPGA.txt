@@ -1,0 +1,72 @@
+-- Modern digital designs are characterized by the use of the electronic design automation (EDA) tools, and the field programmable gate arrays (FPGAs). An EDA tool can take a high-level description of a digital circuit and translate that
+-- into real hardware. By "high-level" we mean that many fine details such as the Boolean equations can be omitted and that the functions or behaviors of the digital circuits can be described directly. Most EDA tools support the schematic 
+-- capture as a method of design entry. However, drawing a schematic for a fairly large digital circuit can be a daunting task; not to mention that a drawing of wires and logic gates can be impossible to debug as the circuit complexity 
+-- increases. On the other hand, the hardware description language (HDL) can describe a digital circuit in a high-level language. The high-level description of the digital hardware enables the development of much more complex digital 
+-- systems due to its structural approach and the relative ease for debugging. In modern digital designs, digital hardware is described in HDL and synthesized by an EDA tool.
+--
+-- The FPGAs can realize the digital circuits in hardware almost instantly. Many FPGAs are RAM-based, meaning that the configuration can be downloaded onto the FPGA as if writing to a random access memory (RAM). A configuration of an  
+-- FPGA is the equivalent of a softwawre program on a computer, which decides the digital circuit currently being implemented. FPGAs are available from many FPGA companies, with various capacities, internal structures and built-in features 
+-- Nevertheless, the genral trend is toward ever larger FPGAs with ever increasing number of features. A complete digital system can be realized on a single modern FPGA chip with ease. Nevertheless, EDA tools are required to handle most of 
+-- the designing process. 
+--
+-- Modern digital designs can be extremely complex in its hardware and very rich in its functionalities. Simple embedded systems, such as those found in the home appliances, the data acquistion devices and the computer I/O devices; can 
+-- potentially be implemented as custom digital systems. Such a paradigm shift or upward migration of custom digital hardware is possible with the continued advancements of EDA tools and FPGAs. Modern digital designs heavily rely on the  
+-- trio of EDA tools, HDL and FPGAs. This relationship is shown in Fig. 1.1. The design idea is first described in HDL so that the EDA tool can understand it. We weill use the IEEE VHDL (VHSIC Hardware Description Language) in this book. 
+-- The EDA tool then synthesizes the VHDL descriptions and produces a FPGA configuration. Once the configuration is downloaded onto the FPGA, the FPGA "realizes" the digital circuit. With the help of the FPGA development board, the digital 
+-- circuit can be put into the real-life environment and the designer can verify that the design is realized as intended. 
+--
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--
+--      Fig. 1.1 Modern Digital Designs with EDA, VHDL and FPGA                   
+--
+-- 
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

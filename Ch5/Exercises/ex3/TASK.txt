@@ -1,0 +1,7 @@
+ Question/Problem: 
+ The keyboard interface presented in section 5.1.3 ignores the parity bit. Modify the design so that the parity bit is also checked. First, the parity bit is calculated from the eight data bits using the XNOR operation.
+ This locally generated parity bit is then compared to the received parity bit after it has been received. If the parity bit is incorrect, "scan_code" should not be loaded and an additional signal "Error" should be 
+ forced to '1'. 
+ 
+ Solution/Answer:
+ 

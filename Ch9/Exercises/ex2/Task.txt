@@ -1,0 +1,6 @@
+-- When creating the mouse cursor signal, "mouse_x" is compared with "X" and "mouse_y" with "Y". In the design, "mouse_x" and "mouse_y" are both 10-bit unsigned numbers. "X" is also a 10-bit unsigned number but "Y" is a 9-bit unsigned number. 
+-- Explain why the omparison of "mouse_y" to "Y" still works?
+
+-- The comparisons between "mouse_Y" and "Y" can be performed correctly without adjusting the data width or type casting, when both are just assumed as unsigned values, and because they can only take vals from 0 to 480 (decimal),
+-- which is actually fully within 9-bit length. And the 10-bit is not used at all.
+-- It works because both are (type) casted to integer, and in this way, their bit length (format) is resolved (equalized) with an 'intermediate' value. 

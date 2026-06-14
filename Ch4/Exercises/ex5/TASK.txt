@@ -1,0 +1,7 @@
+- Question:
+  Modify the design from previous problem such that the LEDR(0) will blink twice before it turns off. By "blinking twice", we mean that the LEDR(0) was ON and then turns OFF, then turns ON and then turns OFF and 
+  turns ON again and then finally OFF. Note that if the FSM is running at 50 MHz, it takes only 20 ns between two states. This is too fast for human to see and therefore, must be slowed down for the blinking control.
+  Perform the steps 'a' through 'f' as in previous problem. 
+  
+  
+- Answer: 

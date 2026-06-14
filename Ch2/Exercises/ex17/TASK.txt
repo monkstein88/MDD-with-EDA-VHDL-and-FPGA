@@ -1,0 +1,33 @@
+- Question:
+ The two versions of VHDL codes below show two different attempts to describe the same circuit using "case-when" statement. Synthesize both versions and see if different circuts are generated. 
+ You may use Quartus II to compile codes and uses RTL viewer to see the generated circuits. 
+ 
+ Version1: Process(clock, reset) 
+    BEGIN 
+       if(reset = '1') then a <= "00; 
+       elsif(clock'event AND clock = '1') then 
+          Case S is 
+             when "000" =>             A <= "01"; 
+             when "001"|"010"|"011" => A <= "10"; 
+             when "100"|"101"|"110" => A <= "00";
+             when others =>            A <= "11"; 
+          end case; 
+        end if; 
+    END PROCESS; 
+ 
+ 
+ Version2: Process(clock, reset) 
+    BEGIN 
+       if(reset = '1') then a <= "00"; 
+       elsif(clock'event AND clock = '1') then  
+          Case S is 
+		     when "000" =>             A <= "01";
+			 when "001"|"010"|"011" => A <= "10";
+			 when "100"|"101"|"110" => A <= "00"; 
+			 when "111"             => A <= "11";
+		  end case;
+	   end if; 
+	END PROCESS; 
+	
+	
+- Answer: 

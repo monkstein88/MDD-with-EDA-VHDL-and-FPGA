@@ -1,0 +1,8 @@
+
+State Machine - |ex1|state
+Name state.wait4 state.press state.wait3 state.wait2 state.wait1 
+state.wait1 0 0 0 0 0 
+state.wait2 0 0 0 1 1 
+state.wait3 0 0 1 0 1 
+state.press 0 1 0 0 1 
+state.wait4 1 0 0 0 1 

@@ -1,0 +1,4 @@
+- Question:
+  Implement the "stopwatch" design described in section 4.3 on Quartus II. After the compilation, check the "Compilation Report" and find the numbers for "Total Logic Elements" and "Total Registers".  
+  
+- Answer: 

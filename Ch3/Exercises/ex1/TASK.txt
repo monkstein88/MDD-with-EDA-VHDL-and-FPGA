@@ -1,0 +1,5 @@
+- Question:
+ When a variable or a signla was declared as "integer range 0 to 1000000", how many bits are needed in its hardware realization? 
+
+
+- Answer: 

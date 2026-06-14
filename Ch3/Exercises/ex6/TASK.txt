@@ -1,0 +1,22 @@
+- Question:
+ The clause "ELSIF" is a combination of "ELSE" and "IF". Therefore it implies that the previous "IF" condition is not true. Will the following two version of VHDL code produce the same ciruit?
+ 
+    -- Version #1 
+	If(A = '0') then 
+       Output <= X;
+	Elsif(B = '1') then 
+	   Output <= Y; 
+	End if; 
+	
+	
+	-- Version #2 
+	If(A = '0') then 
+	   Output <= X; 
+	Else 
+	   If(B = '1') then 
+	      Output <= Y; 
+	   End If; 
+	End If; 
+	  
+	   
+- Answer: 

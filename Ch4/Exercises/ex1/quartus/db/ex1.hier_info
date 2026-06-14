@@ -1,0 +1,33 @@
+|ex1
+CLOCK_50M => LED[0]~reg0.CLK
+CLOCK_50M => state~6.DATAIN
+KEY[0] => LED[0]~reg0.ACLR
+KEY[0] => state~8.DATAIN
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[1] => state.OUTPUTSELECT
+KEY[2] => ~NO_FANOUT~
+KEY[3] => ~NO_FANOUT~
+LED[0] << LED[0]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+LED[1] << <GND>
+LED[2] << <GND>
+LED[3] << <GND>
+LED[4] << <GND>
+LED[5] << <GND>
+LED[6] << <GND>
+LED[7] << <GND>
+LED[8] << <GND>
+LED[9] << <GND>
+
+

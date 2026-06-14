@@ -1,0 +1,8 @@
+-- Problem: 
+-- Create a subtype for 32-bit unsigned integer numbers. The base type is integer.
+
+
+-- Answer: 
+-- subtype uint_32t is integer'range 0 to integer'high.
+
+

@@ -1,0 +1,6 @@
+- Question:
+ The design in PRoblem 12 is a shift register rotating left with an XOR at its input 'X' and the current MSB 'c(3)'. Draw the schematic of this circuit using four D flip-flops and an XOR gate. Completes the VHDL 
+ and compile the design in Quartus II. Use the RTL viewer to compare the circuit created by the compiler and the schematic drawn. 
+ 
+ 
+- Answer: 

@@ -1,0 +1,7 @@
+ 6.3 Animation with Keyboard Controls 
+ 
+ This section will introduce an even more complex design where two objects are animated on screen. One of the objects will be controlled by the user via the PS/2 keyboard.
+ In addition, we will intorduce the procedure to read from the Video RAM in the form of collision detection of the two objects. The Video RAM was created to have two 
+ independent read/write ports. The RAM port connected to the timing circuit is actually read-only. In previous example, the FSM "main" only writes to Video RAM and never 
+ read from the Video RAM. The content of the Video RAM has been mapped onto the screen, and thus, reading from the Video RAM will allow the circuit to "see" what is on the 
+ video screen. 

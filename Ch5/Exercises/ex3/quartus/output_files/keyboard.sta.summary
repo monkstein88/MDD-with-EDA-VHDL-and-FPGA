@@ -1,0 +1,117 @@
+------------------------------------------------------------
+Timing Analyzer Summary
+------------------------------------------------------------
+
+Type  : Slow 1100mV 85C Model Setup 'ps2clk'
+Slack : -4.027
+TNS   : -39.380
+
+Type  : Slow 1100mV 85C Model Setup 'clock'
+Slack : -2.855
+TNS   : -16.568
+
+Type  : Slow 1100mV 85C Model Hold 'clock'
+Slack : 0.327
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Hold 'ps2clk'
+Slack : 0.727
+TNS   : 0.000
+
+Type  : Slow 1100mV 85C Model Minimum Pulse Width 'ps2clk'
+Slack : -0.394
+TNS   : -20.169
+
+Type  : Slow 1100mV 85C Model Minimum Pulse Width 'clock'
+Slack : -0.394
+TNS   : -3.674
+
+Type  : Slow 1100mV 85C Model Minimum Pulse Width 'done'
+Slack : -0.394
+TNS   : -0.511
+
+Type  : Slow 1100mV 0C Model Setup 'ps2clk'
+Slack : -3.912
+TNS   : -37.505
+
+Type  : Slow 1100mV 0C Model Setup 'clock'
+Slack : -2.604
+TNS   : -14.881
+
+Type  : Slow 1100mV 0C Model Hold 'clock'
+Slack : 0.317
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Hold 'ps2clk'
+Slack : 0.689
+TNS   : 0.000
+
+Type  : Slow 1100mV 0C Model Minimum Pulse Width 'ps2clk'
+Slack : -0.405
+TNS   : -20.663
+
+Type  : Slow 1100mV 0C Model Minimum Pulse Width 'clock'
+Slack : -0.394
+TNS   : -3.979
+
+Type  : Slow 1100mV 0C Model Minimum Pulse Width 'done'
+Slack : -0.394
+TNS   : -0.513
+
+Type  : Fast 1100mV 85C Model Setup 'ps2clk'
+Slack : -3.206
+TNS   : -15.537
+
+Type  : Fast 1100mV 85C Model Setup 'clock'
+Slack : -2.232
+TNS   : -13.291
+
+Type  : Fast 1100mV 85C Model Hold 'clock'
+Slack : 0.178
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Hold 'ps2clk'
+Slack : 0.328
+TNS   : 0.000
+
+Type  : Fast 1100mV 85C Model Minimum Pulse Width 'ps2clk'
+Slack : -0.414
+TNS   : -12.344
+
+Type  : Fast 1100mV 85C Model Minimum Pulse Width 'clock'
+Slack : -0.080
+TNS   : -0.553
+
+Type  : Fast 1100mV 85C Model Minimum Pulse Width 'done'
+Slack : 0.143
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Setup 'ps2clk'
+Slack : -2.685
+TNS   : -12.668
+
+Type  : Fast 1100mV 0C Model Setup 'clock'
+Slack : -1.937
+TNS   : -11.529
+
+Type  : Fast 1100mV 0C Model Hold 'clock'
+Slack : 0.167
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Hold 'ps2clk'
+Slack : 0.296
+TNS   : 0.000
+
+Type  : Fast 1100mV 0C Model Minimum Pulse Width 'ps2clk'
+Slack : -0.400
+TNS   : -11.923
+
+Type  : Fast 1100mV 0C Model Minimum Pulse Width 'clock'
+Slack : -0.079
+TNS   : -0.551
+
+Type  : Fast 1100mV 0C Model Minimum Pulse Width 'done'
+Slack : 0.145
+TNS   : 0.000
+
+------------------------------------------------------------

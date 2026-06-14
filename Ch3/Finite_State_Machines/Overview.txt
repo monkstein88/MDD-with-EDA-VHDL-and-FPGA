@@ -1,0 +1,3 @@
+From hardware point of view, FSMs can be built with  standard structure. FSMs
+transition from state to state based on the current state and the current set
+of inputs. Most digital systems have at least one FSM in their design

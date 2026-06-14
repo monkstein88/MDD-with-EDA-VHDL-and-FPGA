@@ -1,0 +1,5 @@
+- Question:
+What are the I/O ports available on DE2-115 board but not on DE1?
+
+
+- Answer: 

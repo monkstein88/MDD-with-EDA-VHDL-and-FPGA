@@ -1,0 +1,49 @@
+-- Problem: 
+-- Use the "loop" statement to build a 32-bit shfit register from the above "DFF" component.
+-- 
+--
+-- Answer:
+--
+-- LIBRARY IEEE;
+--    Use IEEE.std_logic_1164.all; 
+-- 
+-- ENTITY SHIFT_REG_32BIT IS 
+--    Port( BIT_I  : IN  STD_LOGIC;
+--          CLOCK  : IN  STD_LOGIC;
+--          WREN   : IN  STD_LOGIC;
+--          BIT_O  : OUT STD_LOGIC;
+--          DATA_O : OUT STD_LOGIC_VECTOR(31 downto 0));
+-- END ENTITY;
+-- 
+-- ARCHITECTURE RTL OF SHIFT_REG_32BIT IS 
+--     signal D   : std_logic_vector(31 downto 0);
+--     signal Q   : std_logic_vector(31 downto 0); 
+-- BEGIN 
+--    SHIFT_REG : PROCESS(CLOCK, WREN, BIT_I) IS 
+--    BEGIN 
+--       shift_regs_inst : FOR i IN 0 TO 31 LOOP 
+--          entity work.DFF port map(D => D(i) , Clk => CLOCK , EN => WREN, Q => Q(i) ); 
+--       END LOOP;
+--       shift_regs_wire : FOR i IN 0 TO 30 LOOP 
+--          D(i+1) <= Q(i);   
+--       END LOOP;
+--    END PROCESS;
+--
+--    D(0) <= BIT_I;
+--    BIT_O <= Q(31);
+--    DATA_O <= Q;
+--
+-- END ARCHITECTURE;
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+--
+--
+--
+--

@@ -1,0 +1,9 @@
+-- Problem: 
+-- How to create a subtype for a 32-bit fixed-point unsigned number format where the first 16-bit is the integer part and the last 16-bit is the fractional part?
+
+
+-- Answer: 
+-- subtype ufixed_32t is unsigned(15 downto -16) ; -- As the bit range (15 downto 0) will refer to the (unsigned) integer part, while the (-1 downto -16) range will refer to the fractional part.
+
+
+сервиза opel цветан лазаров 99

@@ -1,0 +1,6 @@
+ Question/Problem: 
+   Use a Ticker Display design which has PS/2 keyboard '0' to 'F' to control the display speed, as in Problem 14, and has three phrases selected by "W", "X", "Y" and "Z" keys as in Problem 17. Modify this design 
+   such that the dour phrases are selected by "Ctrl-1", "Ctrl-2", "Ctrl-3" and "Ctrl-4". Refer to Problem 9 for the handling of the "shift" keys. The "Ctrl" keys may be handled similarly. 
+   
+ Solution/Answer:
+ 

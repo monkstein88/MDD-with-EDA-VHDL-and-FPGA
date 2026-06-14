@@ -1,0 +1,6 @@
+
+
+C:/Users/DevPC/Perforce/MDD_Book/Ch6/6p1/6p1p4/basic_vga/ip_cores/vga_pll/vga_pll.vhd
+
+Aug 20 10PM:24:22>: Megafunction PLL Intel FPGA IP v18.1 is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted

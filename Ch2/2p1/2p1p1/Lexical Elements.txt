@@ -1,0 +1,182 @@
+-- 2. VHDL Primers 
+--
+-- Modern digital design relies heavily on the EDA software. Hardware description languages such as VHDL and Verilog HDL are essential to communicate the design ideas to the EDA software. The prime objective of the EDA software is to realize
+-- the design in actual hardware. In the early days, when the typical computers are not powerful enough for EDA software to quickly complete its jobs, simulations of the design before processing it further is crucial. Therefore VHDL has many 
+-- features specifically designed for simulation modeling. Modern EDA software tools are usually powerful enought to translate these "non-synthesizable" statements to actual hardware. However, in those cases, the design ideas from the 
+-- designers may not be interpreted by the EDA precisely. Since the main emphasis of this book is digital designs, we will focus more on the design techniques and examples. This chapter presents the basic VHDL syntax, structure and synthesizable 
+-- statements. The rest of the VHDL features and statements will be covered in the last chapter.
+--
+-- 2.1 Basic Modeling
+-- 
+-- VHDL is a strictly "type" language such that every wire and every element or component must have a clearly defined type. We use VHDL "code" to model a logic circuit. The "code" is then "compiled" by the EDA software and "fitted" onto real 
+-- hardware. There is no "program" since there is no "computer" to execute the program. 
+--
+-- 2.1.1 Lexical Elements
+--
+-- The original VHDL uses only ASCII code characters. The later VHDL will accept all characters in the ISO 8859 Latin-1 8-bit character set. This includes the uppercase and the lowercase letters, letters with diacritical marks, such as 'à', 'ä', 
+-- etc., digits 0 to 9, punctuation and other special characters. See Appendix B.1 for the built-in "standard" package.
+--
+-- << COMMENTS >>
+-- • Single-line comment: any text within one line  follows two hyphens.
+-- • Delimited comment: any text follows "/*" and proceeds "*/". (Not supported by Quartus II)
+--
+-- << IDENTIFIERS >>
+-- • May contain only alphabetic letters (case-sensitive), decimal digits and underline ("_"), 
+-- • Must start with a alphabetic letter, 
+-- • May not end with underline and 
+-- • May not inlcude two successive underlines.
+--
+-- << SPECIAL SYMBOLS >>
+-- • One character: " # & ' ( ) * + - , . / : ; < = > ? @ [ ] ` |
+-- • Character pair: => ** := /= >= <= <> ?? ?= ?/= ?> ?< ?>= ?<= << >> 
+--
+-- << NUMBERS >> 
+-- • Integer literals: all positive (base 10) integers. 
+-- • Real literals: 3.14159, 34.5e-09, etc.
+-- • Integer literas not base 10: 2#00110#, 16#A5BC#, etc.
+-- • Underline may be used to separate digits for readibility.
+-- 
+-- << CHARACTERS >> 
+-- • Character literals are enclosed in single quotation marks. 
+--
+-- << STRINGS >> 
+-- • String literals are seuqence of characters (inclding spaces) enclosed in double quotation marks. 
+-- 
+-- << BIT STRINGS >> 
+-- "Bit" is the pre-defined type of VHDL; it allows values of '0' and '1'. In practice, we often use the "std_logic" type defined in the IEEE library (need to invoke the library explicitly as we shall see later) which allows nine different values
+-- for a bit or a single wire. 
+-- 
+-- • Base: 
+--   ₀ B for binary (or simply omitted) 
+--   ₀ O for octal (base 8) 
+--   ₀ X for hexadecimal (base 16)
+--   ₀ D for decimal (base 10) 
+--
+-- • Octal and Hexadecimal numbers can be directly translated into binary (3-bit and 4-bit, respectively) and therefore can also use the nine-value system of "std_logic" to express. Decimal, on the other hand, cannot do this. 
+-- 
+-- • When using O or X, the word lenghts must be multiples of 3 and 4, respectively. For arbitrary length, the length number is specified immediately before the base. Ex: 
+--   ₀ O"351" = B"011_101_001" 
+--   ₀ 5O"16" = "01110"  
+--
+--  << RESERVED WORDS >> 
+--  +----------------+----------------+----------------+----------------+----------------+
+--  | abs            | disconnect     | is             | out            | sli            |
+--  | access         | downto         | label          | package        | sra            |
+--  | after          | else           | library        | port           | srl            |
+--  | alias          | elsif          | linkage        | postponed      | subtype        |
+--  | all            | end            | literal        | procedure      | then           |
+--  | and            | entity         | loop           | process        | to             | 
+--  | architecture   | exit           | map            | pure           | transport      |
+--  | array          | file           | mod            | range          | type           |
+--  | assert         | for            | nand           | record         | unaffected     |
+--  | attribute      | function       | new            | register       | units          |
+--  | begin          | generate       | next           | reject         | until          |
+--  | block          | generic        | nor            | return         | use            |
+--  | body           | group          | not            | rol            | variable       | 
+--  | buffer         | guarded        | null           | ror            | wait           |
+--  | bus            | if             | of             | select         | when           |
+--  | case           | impure         | on             | severity       | while          | 
+--  | component      | in             | open           | signal         | with           |
+--  | configuration  | invertial      | or             | shared         | xnor           |
+--  | constant       | inout          | others         | sla            | xor            |
+--  +----------------+----------------+----------------+----------------+----------------+
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--  
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

@@ -1,0 +1,51 @@
+ Question/Problem: 
+  The timing diagram below shows a 3-wire handshaking between the "Device" and "Your Circuit". 
+  (1) First, "your circuit" send "CTR" = '1' to initiate the handshaking. 
+  (2) The "Device" will respond by sending "RTS" = '1'. 
+  (3) "Your circuit" should read in "data" and place it on "q". 
+  (4) "Your circuit" sends "ACK" = '1' and pull down "CTR" = '1'. 
+  (5) The "Device" will then lower "RTS" back to '0'. 
+  (6) Finally, "your circuit" should also lower "ACK" back to '0'.
+  Use flowchart or state diagram to describe the behavior of "Your circuit", and, write the VHDL code (with only the process part).
+              
+			Device         Your circuit
+         +--------+        +--------+
+		 |     CTR|<------ |CTR     |
+		 |        |        |        |
+		 |     ACK|<------ |ACK     |
+		 |        |        |      q |---/--->
+		 |     RTS|------> |RTS     |
+		 |        |        |        |
+		 |    data|---/--> |data    |
+		 +--------+        +--------+
+  
+  
+  
+                      +----------------------------------------+ 
+    CTR          (1.) |                                        | (4.) 
+          ------------+\                                       +--^----------------------------------
+                        \                                        /                
+                         |                                      /             
+                          \                                /----              
+		                   \                        /-----/    +-------------------+
+                            \                      /           | (4.)              |(6)  
+	ACK   -------------------\--------------------/------------+  ^  \             +-^---------------
+ 							  \                  /               /    \             /
+							   \                /               /      \           /
+							    \              /               /        \----\    /
+							     \            *---------------/               |  |
+                                  \       /--/------------------------------\ |  |
+	data  -------------------------\-----x  (3)       data valid            x-|--|------------------
+                                    \     \--^------------------------------/ |  |
+                                     \       |                                |  |
+								      \      |                                |  |
+								       \     |                                |  |
+								        \    |                                |  |
+                                         v   |                                | /
+                                         +--/------------------------------+  v/
+    RTS                                  | (2)                             | (5)      
+          -------------------------------+                                 +-----------------------------     
+           
+  
+ Solution/Answer:
+ 

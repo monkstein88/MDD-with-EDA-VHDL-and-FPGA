@@ -1,0 +1,22 @@
+- Question:
+ In the following counter design, the frequency of CLOCK is 50 MHz. 
+ 
+  +---------------------------------------------------+
+  | Counter_Test_2: PROCESS(clock, reset)             |
+  |    variable count: integer range 0 to 15;         |
+  | BEGIN                                             |
+  |    if(reset = '1') then                           |
+  |       count := 0;                                 |
+  |    elsif(clock'event AND clock='1') then          |
+  |       count <= count + unsigned(SW(3 downto 0));  |
+  |    end if;                                        |
+  | END PROCESS;                                      |
+  +---------------------------------------------------+
+  
+     a. What is the counting sequence of "count" when SW(3 downto 0) = "1100":
+        count = 0 -> 12 -> 8 -> ____ -> ____ -> ____ -> ____ -> ____ 
+
+     b. What is the counting sequence of "count" when SW(3 downto 0) = "0101":
+        count = 0 -> 5 -> 10 -> ____ -> ____ -> ____ -> ____ -> ____   
+		
+- Answer: 

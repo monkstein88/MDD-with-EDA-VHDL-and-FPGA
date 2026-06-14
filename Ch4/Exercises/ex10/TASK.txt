@@ -1,0 +1,6 @@
+- Question:
+  Modify the stopwatch so that it holds the record of the previous time count. When KEY(3) is pressed for the second time to reset the count back to 00.00 second, the time count is saved to this record. 
+  Whenever KEY(2) is pressed and being held, the display is showing the record instead of the stopwatch time. HINT: KEY(2) behavior is combinational not sequential. Perform the steps 'a' through 'f' as 
+  in previous problems.
+  
+- Answer: 

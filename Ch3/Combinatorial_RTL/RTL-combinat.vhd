@@ -1,0 +1,2 @@
+-- Combinatorial RLT components include, but are not limited to:
+-- multiplexers, adders, comparators, decoders and encoders.

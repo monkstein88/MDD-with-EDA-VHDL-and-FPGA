@@ -1,0 +1,190 @@
+-- 1. DIGITAL DESIGNS WITH EDA AND FPGAs
+-- 
+-- Modern digital designs are characterized by the use of the electronic design automation (EDA) tools, and the field programmable gate arrays (FPGAs). An EDA tool can take a high-level description of a digital circuit and translate that
+-- into real hardware. By "high-level" we mean that many fine details such as the Boolean equations can be omitted and that the functions or behaviors of the digital circuits can be described directly. Most EDA tools support the schematic 
+-- capture as a method of design entry. However, drawing a schematic for a fairly large digital circuit can be a daunting task; not to mention that a drawing of wires and logic gates can be impossible to debug as the circuit complexity 
+-- increases. On the other hand, the hardware description language (HDL) can describe a digital circuit in a high-level language. The high-level description of the digital hardware enables the development of much more complex digital 
+-- systems due to its structural approach and the relative ease for debugging. In modern digital designs, digital hardware is described in HDL and synthesized by an EDA tool.
+--
+-- The FPGAs can realize the digital circuits in hardware almost instantly. Many FPGAs are RAM-based, meaning that the configuration can be downloaded onto the FPGA as if writing to a random access memory (RAM). A configuration of an  
+-- FPGA is the equivalent of a softwawre program on a computer, which decides the digital circuit currently being implemented. FPGAs are available from many FPGA companies, with various capacities, internal structures and built-in features 
+-- Nevertheless, the genral trend is toward ever larger FPGAs with ever increasing number of features. A complete digital system can be realized on a single modern FPGA chip with ease. Nevertheless, EDA tools are required to handle most of 
+-- the designing process. 
+--
+-- Modern digital designs can be extremely complex in its hardware and very rich in its functionalities. Simple embedded systems, such as those found in the home appliances, the data acquistion devices and the computer I/O devices; can 
+-- potentially be implemented as custom digital systems. Such a paradigm shift or upward migration of custom digital hardware is possible with the continued advancements of EDA tools and FPGAs. Modern digital designs heavily rely on the  
+-- trio of EDA tools, HDL and FPGAs. This relationship is shown in Fig. 1.1. The design idea is first described in HDL so that the EDA tool can understand it. We weill use the IEEE VHDL (VHSIC Hardware Description Language) in this book. 
+-- The EDA tool then synthesizes the VHDL descriptions and produces a FPGA configuration. Once the configuration is downloaded onto the FPGA, the FPGA "realizes" the digital circuit. With the help of the FPGA development board, the digital 
+-- circuit can be put into the real-life environment and the designer can verify that the design is realized as intended. 
+--
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--                          ...............
+--
+--      Fig. 1.1 Modern Digital Designs with EDA, VHDL and FPGA                   
+--
+-- 1.1 Overview 
+--
+-- The main properties of modern digital designs may be summarized as: hierarchical, reusable, standardize and behavioural.
+--
+--    I. Hierarchical: A complex digital circuit is typically built with many layers. Using the basic logic gates and flip-flops, the register transfer level (RTL) components, such as data registers, adders and multiplexers, are built first.  
+--    These RTL components are then used as building blocks to build larger circuits with more features and functions. This process may be repeated as many times as the design requires until a complex system is build. Chapter 3 will introduce 
+--    the design and VHDL descriptions of many RTL components. Hierarchical nature of a complex digital system means that the digital system is constructed from many components each with a distinct boundary. Therefore, a design team working on
+--    a complex digital system could easily divide the work among the team members. Also, lower level components developed for one digital system may be preserved so that they can be used later in the developments of other digital systems. 
+--    These proven designs may be collected in-house in the form of a proprietary design library. The proven designs may also be traded as intellectual properties so others may use them in their own designs. 
+--
+--    II. Reusable: Building complex digital system from scratch is not only time consuming but also extremely inneficient. If a digital circuit has been tested thoroughly, this circuit could be reused in later designs. This is particular useful for 
+--    circuits that have been designed according to certain well-known conventions or standards. For example, the PS/2 interface circuit, to be presented in Chapter 5, is reused repeatedly in later chapters. Proven designs can be traded as 
+--    intellectual property (IP) cores. IP cores exist at almost any level, from CPU, memory, Ethernet interface, to multiplexers and registers. For example, DE1-SoC (and DE10-Standard) board uses an Altera/Intel Cyclone V SoC FPGA. This FPGA 
+--    has a built-in ARM processor. This ARM processsor is an IP form ARM but is manufactured by Altera/Intel as part of their Cyclone V SoC FPGA. Modern digital designs mean not only the creations of reusable IP cores, but aslo the incorporation 
+--    of IP cores in the designs. The functionalities of these reusable components are known but the circuit details are typically unknown. Designers need to adhere to the IP's signal and timing specifications to properly communicate and control 
+--    these IP cores. This is true even for the in-house library components since they may be built by other designers sometimes ago. Thus, standardization is very important. 
+--
+--    III. Standardized: IEEE VHDL is a standard hardware description language supported by most EDA software tools. VHDL codes are portable, provided that the designer did not use any proprietary features and functions specific to a particular 
+--    EDA tool. In other words, standardization provides portability and reusability. The same principle applies to hardware digital circuits. Standartdization may be due to convention, by organizations such as IEEE, or from industrial practices. 
+--    The term RTL loosely defines a set of conventionally well-known digital functions. For instance, a 32-adder adds two 32-bit numbers and produces a 32-bit sum. A 32-bit adder may be realized in hardware differently, but, its function will  
+--    always be the same. There are many de facto and/or industrial standards for interfacing hardware circuits. In this book, we will cover PS/2, VGA, and I2C, etc.
+--
+--    IV. Behavioral or Algorithmic: Instead of describing a digital circuit with a set of Boolean equations, complex digital circuits are often described in its algorithm or behavior. This can be seen in the designs of sequential circuits of 
+--    finite state machines (FSMs). A sequential circuit is usually designed to exhibit particular behavior such as detecting a desired input seuqence. If this circuit is described only in Boolean equations, we will need sever steps to reconstruct 
+--    its state diagram and eventually figure out what the circuit is doing. Conversely, when we describe an FSM using a state diagram, the circuit behaviour is clearly defined, but its actual hardware realization will take several steps to achive.
+--    In modern digital desings, the state diagram (or often flowchart) can be directly described in VHDL and then EDA tool will fill-in the details and produce a hardware implementation of the FSM. The use of algorithm-like depiction is often 
+--    necessary when the behavior is very complex. 
+--
+-- 1.2 Register Transfer Level
+--
+-- From the physical point of view, digital circuits can be described at various level of abstraction based on the dominant hardware components. Fig. 1.2 shows the many levels of hardware components and abstractions. The hardware components at    
+-- each level is typically built from the components one level immediately below. As we move up the pyramid, the hardware is more complex and thus the basic building blocks, or principle components, becomes larger in sizes and richer in 
+-- functionalities. All modern digital systems are based on semiconductor materials. The semiconductor devices are built using these materials. Logic gates could be basic or complex, but, they are all built from semiconductor devices. We will use 
+-- logic gates to construct RTL components or building blocks with well-known functions. These RTL components are then used to realize complex digital systems such as processor. The "processor" level in Fig. 1.2 includes any digital systems  
+-- whose complexity is comparable to a processor. CPUs (Central Processing Units), DDR (Double Data Rate) memory, Ethernet controllers, IO processors, graphic processors, etc. are some well-known processor level digital systems.
+--                                 
+--                                                     /\
+--                                                    /  \ 
+--                                                   /    \  Processor
+--                                                  /      \ 
+--                                                 ----------
+--                                                /          \
+--                                               /            \ 
+--                                              /     RTL      \
+--                                             /                \
+--                                            --------------------
+--                                           /                    \
+--                                          /           |> Complex \ 
+--                                         / Logic Gates|           \
+--                                        /             |> Basic     \
+--                                       ------------------------------ 
+--                                      /                              \   
+--                                     /   Devices: BJT, FET, ...       \    
+--                                    /                                  \   
+--                                   /                                    \   
+--                                  ----------------------------------------      
+--                                 /                                        \   
+--                                /    material : bipolar, CMOS, SOI         \   
+--                               /                                            \  
+--                              /                                              \ 
+--                             -------------------------------------------------- 
+--                          
+--       Fig.1.2. Levels of abstractions with respect to hardware components in digital logic designs/
+--
+-- RTL, as shown in Fig. 1.2, is at a pivotal position in modern digital designs. The constructions of RTL components are based on basic Boolean logic and basic digital circuit designs techniques. The RTL components, in turn, are used to build 
+-- processor level digital systems. The well-known RTL components or building blocks are: registers, counters, shift registers, encoders, decoders, mutliplexers, etc. The memory components: RAM and read-only memory (ROM) are referred to as RTL 
+-- components by some while others may call them processor components. Such fine distinction is not necessary as RTL is not a well defined technical term. All of the above mentioned RTL components are well defined in their functions. However, 
+-- flexibilities in the actual hardware realizations are still possible. For example, a binary coded decimal (BCD) counter is a counter that counts from 0 to 9. However, some BCD counters may have optional features such as parallel load, riple 
+-- count in and out, etc.
+--
+-- The FSM are often placed at RTL, but, every FSM is a custom amde and thus not two FSMs are alike. An FSM is a sequential logic circuit that realizes not only the function but also behavior of the circuit. Many design examples in this book 
+-- have FSMs with dozens of states and essentially implementing algorithms similar to that of software programs. The FSM in Chapter 9.4.4 is one such example. The FSM uses 17 states to perform complex number calculations of the Mandelbrot set, 
+-- draw the current fractal image on a VGA screen, and execute zoo in and zoom out functions according to the inputs from the PS/2 mouse device. Instead of a state diagram to depict the 17 states of this FSM, we use flowchart and high-level 
+-- pseudo-codes to explain the FSM's behavior. VHDL codes are then used to describe the FSM directly from the flowchart and high-level pseudo-codes. 
+--
+-- 1.3. EDA and Hardware Description Language 
+--
+-- The primary mission of an EDA tool is to provide a platform in which almost all of the steps in the digital designs can be carried out with the aid of a computer. These steps include: design entry, simulation, hardware synthesis, verification,
+-- and other special functions such as power estimation, test generation, etc. As shown in Fig. 1.1, hardware description language is a form of design entry. To balance the needs between accurately describing the hardware and the desire to limit 
+-- the complexity of the descriptions, the IEEE VHDL allows three levels of hardwware descriptions. Table 1.1 shows the three levels as: structural, functional and behavioral. These three levels can be mixed easily without any clear distinctions, 
+-- among them. Generally speaking, structural descriptions are often used to describe the interconnections between components or building blocks. Functional descriptions are typically used when Boolean functions are described explicitly. The 
+-- behavioral descriptions are those when timing and present state of the circuit are both considered, e.g. FSMs. 
+--
+--                           +----------------------------------------+--------------------------------------------------+
+--                           | Basic components                       | Level of Descriptions                            |
+--                           +----------------------------------------+--------------------------------------------------+
+--                           | Logic gates and wires (or nets)        | Structural: wiring of basic elements or          |
+--                           |                                        | components                                       |
+--                           | RTL (except for FSM) components and    | Functional and Structural: Boolean functioons or |
+--                           | wires or buses                         | some memory functions with limited time factors  |
+--                           |                                        |                                                  |
+--                           | FSM                                    | Behavioral: complex memory functions where time  |
+--                           |                                        | factors and present state are both considered    |
+--                           +----------------------------------------+--------------------------------------------------+
+--                                              Table 1.1. Level of hardware description                     
+--
+-- A typical commercial EDA tool allows users to choose from different hardware targets, such as a printed circuit board (PCB), an application specific integrated circuit (ASIC), or an FPGA as shown in Fig. 1.3. The FPGA companies also provide the 
+-- accompanied EDA tools for their own FPGAs. As shown in Fig. 1.4. these The EDA tools will obvious have only one set of hardware targets. Quartus II is one such EDA tool from Altera. Quartus II provides an environment (sort of like an operating 
+-- system) in which individual programs for design entry, simulation, and compilation (synthesis and mapping) , etc. can be launched while maintainign the design project integrity. Altera's (Intel's) Quartus II softwre will support only Altera's
+-- (Intel's) FPGA families.
+--
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--    
+--        Fig. 1.3 A typical EDA tool  
+--
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--      
+--         Fig. 1.4 Altera's (Intel's) Quartus II  
+--
+--
+-- Many HDLs have been developed over the years, however, only two have been officially sanctioned by the IEEE (Institute of Electrical and Electronic Engineers): the VHDL and the VerilogHDL. The VerilogHDL syntax is structured similar to the software 
+-- language C. Most EDA tools support VHDL and VerilogHDL, as well as other propriatery HDLs. Many Free EDA tools are available in the public domain.
+--
+-- 1.4 Field Programmable Gate Arrays
+--
+-- Field programmable gate array (FPGAs) were invented by Xilinx in 1985. The concept is to use a large number of small, identical and programmable ROMs on a grid of programmable interconnects. By decomposing Boolean functions to map or fit to these 
+-- small ROMs (called LUTs or Look-up Tables) and by choosing the proper set of interconnects, any complex logic design can be realized. The LE (logical elemtments) of Altera's (Intel's) FPGA includes a 4-input LUT, programmable carry chain and a 
+-- register (or a D flip-flop). 
+-- 
+-- Today, FPGAs are commonly used as a mean to instantly prototype digital circuits. The RAM-based FPGAs are most effective in this role, where "configuration" (or the "program") is stored in the internal RAM. RAM-based FPGAs allows many repeated 
+-- programming. The only downside is that the configuration is lost when the power is turned off. PROM-based (or other one-time programmable, OTP) FPGAs are also available for small scale productions.
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

@@ -1,0 +1,4 @@
+- Question:
+  Continue from Problem 13. Next, modify the initial condition of the countdown 4-digit BCD counter so it initializes "n0", "n1", "n2", "n3" to a set of pre-defined constants. 
+  
+- Answer: 

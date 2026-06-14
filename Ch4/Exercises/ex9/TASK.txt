@@ -1,0 +1,4 @@
+- Question:
+  Continue from Problem 8. Program the DE board and actually operate the stopwatch to verify that the behaviors described in the design specifications are indeed been implemented correctly.
+  
+- Answer: 

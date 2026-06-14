@@ -1,0 +1,910 @@
+-- 2. VHDL Primers 
+--
+-- Modern digital design relies heavily on the EDA software. Hardware description languages such as VHDL and Verilog HDL are essential to communicate the design ideas to the EDA software. The prime objective of the EDA software is to realize
+-- the design in actual hardware. In the early days, when the typical computers are not powerful enough for EDA software to quickly complete its jobs, simulations of the design before processing it further is crucial. Therefore VHDL has many 
+-- features specifically designed for simulation modeling. Modern EDA software tools are usually powerful enought to translate these "non-synthesizable" statements to actual hardware. However, in those cases, the design ideas from the 
+-- designers may not be interpreted by the EDA precisely. Since the main emphasis of this book is digital designs, we will focus more on the design techniques and examples. This chapter presents the basic VHDL syntax, structure and synthesizable 
+-- statements. The rest of the VHDL features and statements will be covered in the last chapter.
+--
+-- 2.1 Basic Modeling
+-- 
+-- VHDL is a strictly "type" language such that every wire and every element or component must have a clearly defined type. We use VHDL "code" to model a logic circuit. The "code" is then "compiled" by the EDA software and "fitted" onto real 
+-- hardware. There is no "program" since there is no "computer" to execute the program. 
+--
+-- 2.1.1 Lexical Elements
+--
+-- The original VHDL uses only ASCII code characters. The later VHDL will accept all characters in the ISO 8859 Latin-1 8-bit character set. This includes the uppercase and the lowercase letters, letters with diacritical marks, such as 'à', 'ä', 
+-- etc., digits 0 to 9, punctuation and other special characters. See Appendix B.1 for the built-in "standard" package.
+--
+-- << COMMENTS >>
+-- • Single-line comment: any text within one line  follows two hyphens.
+-- • Delimited comment: any text follows "/*" and proceeds "*/". (Not supported by Quartus II)
+--
+-- << IDENTIFIERS >>
+-- • May contain only alphabetic letters (case-sensitive), decimal digits and underline ("_"), 
+-- • Must start with a alphabetic letter, 
+-- • May not end with underline and 
+-- • May not inlcude two successive underlines.
+--
+-- << SPECIAL SYMBOLS >>
+-- • One character: " # & ' ( ) * + - , . / : ; < = > ? @ [ ] ` |
+-- • Character pair: => ** := /= >= <= <> ?? ?= ?/= ?> ?< ?>= ?<= << >> 
+--
+-- << NUMBERS >> 
+-- • Integer literals: all positive (base 10) integers. 
+-- • Real literals: 3.14159, 34.5e-09, etc.
+-- • Integer literas not base 10: 2#00110#, 16#A5BC#, etc.
+-- • Underline may be used to separate digits for readibility.
+-- 
+-- << CHARACTERS >> 
+-- • Character literals are enclosed in single quotation marks. 
+--
+-- << STRINGS >> 
+-- • String literals are seuqence of characters (inclding spaces) enclosed in double quotation marks. 
+-- 
+-- << BIT STRINGS >> 
+-- "Bit" is the pre-defined type of VHDL; it allows values of '0' and '1'. In practice, we often use the "std_logic" type defined in the IEEE library (need to invoke the library explicitly as we shall see later) which allows nine different values
+-- for a bit or a single wire. 
+-- 
+-- • Base: 
+--   ₀ B for binary (or simply omitted) 
+--   ₀ O for octal (base 8) 
+--   ₀ X for hexadecimal (base 16)
+--   ₀ D for decimal (base 10) 
+--
+-- • Octal and Hexadecimal numbers can be directly translated into binary (3-bit and 4-bit, respectively) and therefore can also use the nine-value system of "std_logic" to express. Decimal, on the other hand, cannot do this. 
+-- 
+-- • When using O or X, the word lenghts must be multiples of 3 and 4, respectively. For arbitrary length, the length number is specified immediately before the base. Ex: 
+--   ₀ O"351" = B"011_101_001" 
+--   ₀ 5O"16" = "01110"  
+--
+--  << RESERVED WORDS >> 
+--  +----------------+----------------+----------------+----------------+----------------+
+--  | abs            | disconnect     | is             | out            | sli            |
+--  | access         | downto         | label          | package        | sra            |
+--  | after          | else           | library        | port           | srl            |
+--  | alias          | elsif          | linkage        | postponed      | subtype        |
+--  | all            | end            | literal        | procedure      | then           |
+--  | and            | entity         | loop           | process        | to             | 
+--  | architecture   | exit           | map            | pure           | transport      |
+--  | array          | file           | mod            | range          | type           |
+--  | assert         | for            | nand           | record         | unaffected     |
+--  | attribute      | function       | new            | register       | units          |
+--  | begin          | generate       | next           | reject         | until          |
+--  | block          | generic        | nor            | return         | use            |
+--  | body           | group          | not            | rol            | variable       | 
+--  | buffer         | guarded        | null           | ror            | wait           |
+--  | bus            | if             | of             | select         | when           |
+--  | case           | impure         | on             | severity       | while          | 
+--  | component      | in             | open           | signal         | with           |
+--  | configuration  | invertial      | or             | shared         | xnor           |
+--  | constant       | inout          | others         | sla            | xor            |
+--  +----------------+----------------+----------------+----------------+----------------+
+--  
+--  2.1.2 VHDL DATA TYPES 
+-- 
+--  << SCALAR TYPES >> 
+--  constant_declaration <=   
+--     constant identifier {, ...} : subtype_indication [ := expression ]; 
+--     
+--  variable_declaration <= 
+--     variable identifier {, ...} : subtype_indication [ := expression ]; 
+--   
+--  signal_declaration <= 
+--     signal identifier {, ...} : subtype_indication [ := expression ]; 
+--  
+--  An object in VHDL can be defined as a "constant", a "variable" or a "signal". First, the "constant" represents wires or bus with fixed logic values. "Variable" represents a temporary holder of value for the convenient of VHDL behavioral descriptions. 
+--  A variable does not directly reflect a hardware counterpart. Finally, a "signal" represnts a wire, a bus, or a register in digital ciruits. The scalar values rpredefined in VHDL are: bit (0 and 1), Boolean (true and false), integer, floating-point
+--  (real), and time. 
+--
+--  constant year : integer := 2009; 
+--  constant delay : time := 200 ps;
+--  variable average : real; 
+--  variable is_active : boolean := false 
+--  signal output : bit;
+--
+-- The predefined arithmetic operators for the three predefined types are: "+", "-", "*", "/", "mode" (modulo), "rem" (remainder), "abs" (absolute value), and "**" (exponentiation). For logic operations: "not", "and", "nand", "or", "nor" and "xor" are 
+-- available. For shift operations: "sll" (shift left logical), "srl" (shift right logical), "rol" (rotate left), "ror" (rotate right), "sla" (shift left arithemtic), and "sra" (shift right arithmetic).  For Boolean relations: "=", "/=", "<", "<=", ">"  
+-- and ">=". 
+--
+-- << ENUMERATION TYPES >> 
+-- Enumeration_type_definition <=
+--    ( ( identifier | character_literal ) { , ... } )
+--
+-- In VHDL, users are allowed to create their own data type by using the "type" declaration. The enumeration type definition is one way to create a type where values are "character literals". 
+--
+-- type date is (Sun, Mon, Tue, Wed, Thu, Fri, Sat); 
+-- variable operation_day : date; 
+--  
+-- In this above example, ,the variable "operation_day" may take one of the seven values defined in the type "date". Of course, the VHDL compiler will eventually give these values their physical meaning for hardware realization. However, the designer will 
+-- not need to worry about their true value while using them in describing the design. The most important enumeration type is defined in the IEEE library for the "std_logic". We will use enumeration type extensively when defining states in a FSM. 
+--
+-- << ARRAYS >> 
+-- For two-dimensional data types, VHDL allows user to define them using "array". For multi-dimensional data type, one can repeatedly use the type declaration as in the second example, or directly use the array declaration as in the third example.
+-- 
+-- array_type_definition <= 
+--    array ( discrete_range { , ... } ) of element_subtype_indication 
+--
+-- type bit_vector is array (natural range <>) of bit; 
+-- signal reg : bit_vector(31 downto 0); 
+--
+-- type d2_bit_vector is array (natural range <>) of bit_vector(31 downto 0);
+-- signal reg_file : d2_bit_vector(7 downto 0);
+--
+-- type matrix is array (1 to 3, 1 to 3) of integer;
+-- variable transform : matrix; 
+--
+-- The "natural range <>" indicates unbounded size limit for the type declaration. However, when declaring a signal the size must be specified. The first example gives a signal called "reg" with 32 bits with reg(31) as the most significant bit (MSB) and 
+-- reg(0) as the least significant bit (LSB). The identifier "reg" refers to the entire  32-bit data or word in the above MSB to LSB order. An individual bit can be referenced by reg(7) for instance. You may refer to a partial group of the bits as in 
+-- reg(28 downto 20).
+--
+-- In the second example, "reg_file" has eight 32-bit words. You may use "reg_file" to refer to the entire 8x32 bits in the order of reg_file(7)(31), reg(7)(30), ..., reg(0)(0). You may refer to one of the 32-bit word as reg_file(6). A particular bit  
+-- may be referred tp as reg(5)(29). As before, a partial group of bits can be accessed by mentioning reg_file(5 downto 3), or reg_file(3)(15 downto 8).
+--
+-- As important operator for array type data is the concatenation operator "&". This operator allows the re-grouping of wires. The following example also shows the reserved word "others" is used as the "array aggegate". The "(5 downto 0 => '0')" is the 
+-- sub-array aggregate.
+--
+--  +-----------------------------------------+--------------------------------------------------+
+--  | VHDL                                    | Outcome                                          |
+--  +-----------------------------------------+--------------------------------------------------+
+--  | a(3 downto 0) & a(7 downto 4)           | a(3) a(2) a(1) a(0) a(7) a(6) a(5) a(4)          |
+--  | a(3 downto 2) & "1111" & a(7 downto 6)  | a(3) a(2)  1    1    1    1   a(7) a(6)          |
+--  | a(1 downto 0) & (5 downto 0 => '0')     | a(1) a(0)  0    0    0    0    0    0            |
+--  | a <= (others => '0' )                   |  0    0    0    0    0    0    0    0            |
+--  +-----------------------------------------+--------------------------------------------------+
+--                     Table 2.1. Concatenation operator                     
+--
+-- << ATTRIBUTES >> 
+-- VHDL provides information via "attributes" about the variable or signals. This is done by adding an apostrophe (') to a viariable or signal and follows by the attribute names. There are several dozen such attributes. The most commonly used one is the 
+-- 'event attribute for clock signal. "clock'event' returns a Boolean value (true or false) to indicate whether an event (change) occurs in the clock signal.
+-- 
+-- This is often used to describe the edge triggered behavior of flip-flops.  
+--
+-- << RECORDS >> 
+-- The array is for the type of homogeneous data items. For heterogeneous data types we may group those together using "record". Since all elements are different, they must have separate identifiers. These elements may or may not be of the same data 
+-- types. The following examples show two ways to assign values to the elements in a record:  positional association (first constant example), and name association (second constant example). 
+--
+-- recor_type_definition <= 
+--    record 
+--       ( identifier { , ... } : subtype_indication ; )
+--       { ... } 
+--    end record [ identifier ]; 
+--
+--
+-- type time_stamp is record 
+--    seconds : integer range 0 to 59; 
+--    minutes : integer range 0 to 59; 
+--    hours   : integer range 0 to 23; 
+-- end record time_stamp; 
+--
+-- constant mid_day : time_stamp := (0, 0, 12); 
+--
+-- constant mid_day : time_stamp := (hours => 12, minutes => 0, seconds => 0);
+--
+-- << LIBRARY AND USE CLAUSES >> 
+-- As shown in Table 2.2, VHDL code begins with the "library" and "use" clauses. VHDL was designed with a very limited set of pre-defined types. All useful types are defined in the library, and the packages included in the library. We will be using 
+-- three types of libraries here: IEEE, work, and "altera_mf". In this example, library IEEE is used. The library "work" is referring to the working directory (the directory or folder in which the current design project is resided). In other words, 
+-- you may place a VHDL design file in the project directory and then invoke it by referring to the "work" library. The library "altera_mf" is the Altera's proprietary library. It is used to invoke the built-in circuits described in Altera's own 
+-- proprietary Megafunctions. 
+--
+-- +-------------------------------------------------------------------------------------------------------------------------------------+
+-- |                                                                                                                                     |
+-- |   LIBRARY ieee; -- Utilize standard IEEE VHDL library packages:                                                                     |
+-- |   USE ieee.std_logic_1164.all;  -- defines the "std_logic", "std_logic_vector" types of signals and wires.                          |
+-- |   USE ieee.numeric_std.all;     -- defines many arithmetic operators in the form of functions, for signed and unsigned arithmetic   |
+-- |   USE ieee.numeric_bit.all;                                                                                                         |
+-- |                                                                                                                                     |
+-- |   LIBRARY work; -- Use any libraries under "work" directory - the folder in which the current project resides.                      |
+-- |                 -- (If any are available/found at all!)                                                                             |
+-- |                                                                                                                                     |
+-- |   LIBRARY altera_mf; -- This is Altera/Intel's own propietary library pack.                                                         |
+-- |   				   -- It invokes the built-in circuits described in Altera's/Intel's own proprietary Megafunctions                   |
+-- |                                                                                                                                     |
+-- |   ENTITY example_basic IS -- Port interface list                                                                                    |
+-- |     PORT(                                                                                                                           |
+-- |       CLOCK_50 : IN STD_LOGIC;                                                                                                      |
+-- |   	   KEY      : IN STD_LOGIC_VECTOR(3 downto 0);                                                                                   |
+-- |       HEX0     : OUT STD_LOGIC_VECTOR(6 downto 0);                                                                                  |
+-- |     );                                                                                                                              |
+-- |   END ENTITY example_basic;                                                                                                         |
+-- |                                                                                                                                     |
+-- |                                                                                                                                     |
+-- |   ARCHITECTURE ex1 OF example_basic is -- Description of the circuit                                                                |
+-- |                                                                                                                                     |
+-- |     SIGNAL ain : UNSIGNED(3 downto 0);                                                                                              |
+-- |                                                                                                                                     |
+-- |   BEGIN                                                                                                                             |
+-- |     -- The following is a 4-BIT HEX value to 7-SEGMENT DISPLAY decoder (active-LOW).                                                |
+-- |     HEX0 <= "1000000" WHEN ain = "0000" ELSE -- '0'                                                                                 |
+-- |             "1111001" WHEN ain = "0001" ELSE -- '1'                                                                                 |
+-- |   		     "0100100" WHEN ain = "0010" ELSE -- '2'                                                                                 |
+-- |             "0110000" WHEN ain = "0011" ELSE -- '3'                                                                                 |
+-- |   		     "0011001" WHEN ain = "0100" ELSE -- '4'                                                                                 |
+-- |   		     "0010010" WHEN ain = "0101" ELSE -- '5'                                                                                 |
+-- |   		     "0000010" WHEN ain = "0110" ELSE -- '6'                                                                                 |
+-- |   		     "1111000" WHEN ain = "0111" ELSE -- '7'                                                                                 |
+-- |   		     "0000000" WHEN ain = "1000" ELSE -- '8'                                                                                 |
+-- |   		     "0011000" WHEN ain = "1001" ELSE -- '9'                                                                                 |
+-- |   		     "0001000" WHEN ain = "1010" ELSE -- 'A'                                                                                 |
+-- |   		     "0000011" WHEN ain = "1011" ELSE -- 'b'                                                                                 |
+-- |   		     "1000110" WHEN ain = "1100" ELSE -- 'c'                                                                                 |
+-- |   		     "0100001" WHEN ain = "1101" ELSE -- 'd'                                                                                 |
+-- |   		     "0000110" WHEN ain = "1110" ELSE -- 'E'                                                                                 |
+-- |   		     "0001110" WHEN ain = "1111" ELSE -- 'F'                                                                                 |
+-- |   		     "1111111"; -- default                                                                                                   |
+-- |                                                                                                                                     |
+-- |     -- The following part is a binary counter described in sequential statements.                                                   |
+-- |    counter: PROCESS(CLOCK_50, KEY(0))                                                                                               |
+-- |   	   VARIABLE loopcount : INTEGER range 0 to 1000000; -- temporary value holder                                                    |
+-- |    BEGIN                                                                                                                            |
+-- |       IF(KEY(0) = '0') THEN                                                                                                         |
+-- |          loopcount := 0;                                                                                                            |
+-- |   	      ain <= "0000";                                                                                                             |
+-- |   	   ELSIF(CLOCK_50'event AND CLOCK_50='1') THEN                                                                                   |
+-- |   	      IF(loopcount = 1000000) THEN                                                                                               |
+-- |   	      loopcount := 0;                                                                                                            |
+-- |   		  ain <= ain + 1;                                                                                                            |
+-- |   	   ELSE                                                                                                                          |
+-- |   	      loopcount = loopcount + 1;                                                                                                 |
+-- |   	   END IF;                                                                                                                       |
+-- |   	 END IF;                                                                                                                         |
+-- |     END PROCESS;                                                                                                                    |
+-- |                                                                                                                                     |
+-- |   END ARCHITECTURE ex1;                                                                                                             |
+-- |                                                                                                                                     |
+-- +-------------------------------------------------------------------------------------------------------------------------------------+
+--
+--                                                   Table 2.2. VHDL code examples.
+--
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--    
+--        Fig. 2.1 VHDL modeling of a logic circuit
+--
+-- The IEEE library and its "std_logic_1164" package are the de-facto standard "include" or "header" files for VHDL codes. There are many packages included in the IEEE lbirary. Readers are referred to Appendix B of this textbook for more details.
+-- The VHDL's "use" clause invokes these packages to be used in the following codes. These packages include many useful type defintions, functions (operators), and procedures, as listed in Appendix A. Specifically, "std_logic_1164" defines the  
+-- types "std_logic" and "std_logic_vector", which are the primary types for the signals and wires, respectively. The package "numeric_std" includes many arithmetic operators in the form of functions. 
+--
+-- << ENTITY DECLARATION >> 
+--
+-- The second item is the entity declaration part. The formal definition of "entity" is:  
+--
+-- entity_declaration <= 
+--    entity identifier is     
+--       [ generic ( generic_interface_list ) ; ]  -- note ①.
+--       [ port ( port_interface_list) ; ]         -- note ②. 
+--       { entity_delcarative_item }               -- note ③. 
+--    [begin                                       -- note ④. 
+--       { concurrent_assertion_statement 
+--       | passive_concurrent_procedure_call_statement                    
+--       | passive_process_statement } ] 
+--    end [ entity ] [ identifier ] ;              -- note ⑤.            
+--
+-- ① Generic is optional to to parameterize the entity. This is for constructing a generic library design.
+-- ② Port clause is for the declaration of all input and output ports. See below for details. 
+-- ③ Optional for declaring constants, special types, signals, etc. 
+-- ④ Optional statements not for synthesis but mostly for compilation time error reports. 
+-- ⑤ The end of the entity declaration with optional formats.
+--
+--    Port_interface_list <= 
+--       ( identifier {, ...} : [ mode ] subtype_indication [ := expression ] { ; ...}
+--
+-- The port interface lists all the identifiers (names) of the input and output ports with their modes, types and optionally the initial values. The signals with the same mode and type can expressed together. There are four modes.
+--
+--    in : for input ports 
+--    out : for output ports 
+--    buffer : for the outputs that will also be used inside the circuit (feedbacks) 
+--    inout : for bidirectional ports 
+--
+-- Fig. 2.1 illustrates the modeling of a logic circuit in VHDL. In example_basic in Table 2.2, we use "std_logic" for a single wire and "std_logic_vector" for a bus or a group of wires. These two types are defined in the package "std_logic_1164" 
+-- included in the library "IEEE".  Note that the VHDL is case insensitive. 
+--
+-- << ARCHITECTURE BODY >> 
+-- The third and final item is the architecture body. As mentioned before, this is where the actual circuit is described. In VHDL, the circuit is described with a mixture of structural, functional and behavioral statements. The formal definition 
+-- of an architecture body is: 
+--
+--    architecture_body <=  
+--       architecture identifier of entity_name is 
+--          { block_declarative_item }
+--       begin  
+--          { concurrent_statement } 
+--       end { architecture } [ identifier ] ;
+--       
+-- This surprisingly simple definition shows the multi-level nature of VHDL. First, the architecture body is linked to an entity by associating itself with an "entity_name". The architecture body itself should have an identifier. The 
+-- "block_declarative_item" is where the local signals (visible only inside the circuit; or the non-I/O signals) are declared. In the VHDL example in Table 2.2, we see a bus called "ain" was declared at this position. This bus is to connect the 
+-- output of the "counter" to the "hexadecimal-to-7-segment" converter. This is where the lower-level components should be declared. A lower-level component is described in VHDL and may be saved in a different file. It is now used here as a 
+-- building block. This is the hierarchical design nature of VHDL. 
+--
+-- The most important part of the architecture body is the "concurrent_statement" part. We shall elaborate on the many different such statements defined in VHDL later. Briefly, logic circuits came in two flavors: combinational and sequential. 
+-- In VHDL, all combinational circuits are described using "concurrent statements"; and all sequential circuits are described using "sequential statements". However, all sequential statements must be inside a "PROCESS" clasue; and thus a "process"
+-- defines defines a complete sequential circuit. The "process" itself is considered a concurrent statement and thus the above formal definition of architecture body. 
+--
+-- In example_basic in Table 2.2, we see only two concurrent statements: "when-else" and "process". The when-else statement implements the hex-to-7-seg conversion, while the process implements the counter. The process itself has its own local 
+-- variable and consists of the "if-elsif-then" sequential statement. 
+--
+-- 2.2 Packages in IEEE Library
+--
+-- The IEEE library provides the following packages. See Appendix B for more details. 
+-- 
+--    use IEEE.std_logic_1164.all; -- (for definitions of std_logic)
+--    use IEEE.numeric_std.all;    -- (for unsigned and signed arithmetic)
+--    use IEEE.numeric_bit.all; 
+--
+-- In VHDL, there is a concept called "overloading operator". All operator, arithmetic, logic, etc., are all defined as functions. However, each function can only handle one set of operand types. Therefore, several functions with the same name, 
+-- but dealt with different operand types, can co-exist. The compiler will pick the appropriate function during compilation time. Packages also include conversion functions for convertign one data type to another. This will be discussed in later 
+-- chapters; and has been summarized in Appendix A. 
+--
+-- 2.2.1. MULTI-VALUED LOGIC SYSTEM
+--
+-- VHDL have three built-in types: bit (0 and 1), boolean (true and false) and time (ps, ns, us, ms, etc.). However, with just bit and boolean types, logic circuits cannot be accurately simulated or synthesized. For example, tri-state is not 
+-- represented. To better approximate the real-life situation, multi-valued logic system is defined in the IEEE std_logic_1164 package. Std_logic is defined as having nine different values: 
+--
+--    type std_ulogic is ( 'U', -- Uninitialized 
+--                         'X', -- Forcing Unknown
+--                         '0', -- Forcing 0
+--                         '1', -- Forcing 1
+--                         'Z', -- High Impedance 
+--                         'W', -- Weak Unknown
+--                         'L', -- Weak 0 
+--                         'H', -- Weak 1
+--                         '-', -- don't care
+--                        );    
+--     subtype std_logic is resolved std_ulogic;
+--
+-- Above is from the "std_logic_1164" package. First, the type "Std_ulogic" is defined as an "enumeration type" (where all the possible values are explicitly listed). Then, "std_logic" is defined as "std_ulogic" coupled with the "resolved"  
+-- function. The "resolved" function used to resolve the outcome when two "std_ulogic" signals collide. Fig. 2.2 shows the six "measurable" values: 0, 1, X, L, H, and W on the voltage scale between Vdd and GND. 
+-- 
+--                                                
+--                                           Vdd ----------------------------------------
+--                                                                                ^
+--                                                                              1 |
+--                                                                                ˅
+--                                                   ---------------------------------
+--                                                      ^
+--                                                    H |
+--                                                      v
+--                                                   ---------------------------------
+--                                                             ^
+--                                                           W |
+--                                                             ˅
+--                                                   ---------------------------------
+--                                                                       ^
+--                                                                     X |
+--                                                                       v
+--                                                   ---------------------------------
+--                                                             ^
+--                                                           W |
+--                                                             v
+--                                                   ---------------------------------
+--                                                      ^
+--                                                    L |
+--                                                      ˅
+--                                                   ---------------------------------
+--                                                                                ^
+--                                                                              0 |
+--                                                                                ˅
+--                                           GND ----------------------------------------
+--                                          
+--                               Fig. 2.2 Measurable values in "std_logic_1164" multi-valued logic system.                  
+--
+--
+-- The three "immeasureable" values are: 'U', 'Z' and '-', 'Z' represents the hi-impedance state in tri-state devices. The symbol '-' denotes the boolean logic "don't care" condition. This "don't care" condition could take on any one of the six 
+-- "measureable" values and it will have no consequence to the circuit functionality. The value 'U' represents the uncertain logic values when a sequential circuit is uninitialized; it could be any of the six "measureable" values, but without 
+-- initialization (reset) the value cannot be determineed; such as the output of a flip-flop when the power is first turned on. 
+--
+-- "std_logic" represents the value on a single wire or net. "std_logic_vector" is a one dimension arrat tgat represents values of a bus. 
+--
+--    type std_ulogic_vector is array (natural range <>) of std_ulogic;
+--    subtype std_logic_vector is (resolved) std_ulogic_vector;
+--
+-- The "natural range <>" is the VHDL description of any range expressed in integers. There are two possible approaches to express such range: "to" or "downto". By convention, the range is from a smaller number "to" a larger number; or from a 
+-- larger number "downto" a smaller number, e.g. 0 to 31, or 31 downto 0.
+--
+-- In entity declaration: 
+--
+--    ENTITY example1 IS 
+--       PORT( CLOCK_50 : IN std_logic; 
+--             hex      : OUT STD_LOGIC_VECTOR(6 DOWNTO 0)
+--           );
+--    END example1; 
+--
+--    ENTITY example2 IS  
+--       PORT( CLOCK_50 : IN std_logic;
+--             hex : OUT STD_LOGIC_VECTOR(0 TO 6)
+--       );
+--    END example2; 
+--
+-- In architecture declarative part:
+--
+--    ARCHITECTURE ex1 of example1 IS 
+--       Signal ain : std_logic_vector(3 downto 0); 
+--       signal bin : std_logic_vector( 0 to 3);
+--
+-- When referring to the entire bus, we need only to mention the identifier without the range: hex, ain and bin. We may use the range to reference only part of the wires in a bus, e.g. hex(4 downto 1), ain(0), bin(1 to 2), etc. Hex(6 downto 0) 
+-- means hex(6) is the most significant bit (MSB), where hex(0 to 6) means hex(0) is the MSB. By convention, we often use "downto". 
+--
+-- 2.2.2. LOGICAL OPERATORS/FUNCTIONS
+--
+-- Signal assignment: "<=" for assigning values to a signal (or an output port); or making connection of two set of wires with different identifiers. This symbol is identical to the "less than or equal to" operator below. However, "less than 
+-- or equal to" is used only in the conditional statements. 
+--
+-- Variable assignment: ":=" for assigning values to a variable. Variables are only available locally inside a "process" (see Example_basic in Table 2.2.) and may or may not have actual hardware representation. 
+--
+-- Each operator is defined as a VHDL function with the appropriate type. If no library is used, the default library can only support types bit and Boolean and the operators (functions) that support them. When IEEE library is used and the 
+-- package "std_logic_1164" is invoked, the package itself contains all functions that support logical and relational operators for the "std_logic" and "std_logic_vector" types. (See Appendix B for more details) In VHDL, this is called 
+-- "overloaded operator"; meaning that each operator may have several function of the same name each supporting a different types of operand(s).
+--
+--    Logic: and, or, not, nand, nor and xor 
+--    Relation: = (equality), /= (inequality), < (less than), > (greater than), <= (less than or equal to), >= (greater than eqqual to)
+--
+-- 2.2.3. ARITHMETIC OPERATORS/FUNCTION 
+--
+-- When IEEE library is used and the package "numeric_std" is invoked, the following functions or operators are available for "signed", "unsigned" or "integer" types. 
+-- 
+--    Arithmetic: abs (absolue value), *, /, +, -, mod (modulo), rem (remainder).
+--    Shift: sll (shift-left logical), srl (shift-right logical), rol (rotate left), ror (rotate right), sla (shift-left arithmetic), sra (shift-right arithmetic).
+--
+-- Often the design requires arithmetic operations to be performed on "std_logic_vector" type signals. In this case, "numeric_std" package provides several conversion function to convert between data types. These conversion functions are listed 
+-- in Table 2.3. Note that these functions are necessary so the description is consistent with the VHDL strict data type rule, however, they will not actually be realized with addition hardware. For example, 
+--
+--    S <= std_logic_vector( signed(X) + signed(Y)); 
+--
+-- will produce an adder with X and Y as inputs and S as its output. The conversion functions "signed" and "std_logic_vector" used above do not have hardware realization. 
+--
+--  +-----------------------------+-------------------------+------------------------+
+--  | from                        | to                      | Converion function     |
+--  +-----------------------------+-------------------------+------------------------+
+--  | std_logic_vector, signed    | -> unsigned             | unsigned(arg)          |
+--  | std_logic_Vector, unsigned  | -> signed               | signed(arg)            |
+--  | unsigned                    | -> std_logic_vector     | std_logic_vector(arg)  |
+--  | signed                      | -> std_logic_vector     | std_logic_vector(arg)  |
+--  | natural                     | -> unsigned             | to_unsigned(arg)       |
+--  | integer                     | -> signed               | to_signed(arg)         |
+--  | unsigned                    | -> integer              | to_integer(arg)        |
+--  | signed                      | -> integer              | to_integer(arg)        |
+--  +-----------------------------+-------------------------+------------------------+
+--                              
+--               Table 2.3. Conversion functions in the "numeric_std" package.   
+--
+-- 2.3. Concurrent Stements 
+--
+-- Concurrent statements are used in the architecture body. There are a limited number of concurrent statements. Each concurrent statement describes a piece of the circuit and collectively forms the entire circuit. Also, as the name implied, the 
+-- circuits represented by these concurrent statements co-exist and operate at the same time; just like the real hardware. This is why we must constantly remind ourselves that VHDL is not a "program". 
+--
+-- 2.3.1. SIGNAL ASSIGNMENTS AND OPERATORS 
+--
+-- The simplest statement is the signal assignment with or without operators. 
+--
+--    ARCHITECTURE ex3 of example3 IS 
+--       signal ain : std_logic_vector(3 downto 0);
+--       signal bin : std_logic_vector(0 to 3); 
+--    begin 
+--       ain <= "0011"; 
+--       bin(0) <= bin(1) and bin(2);
+--       bin(3) <= '0';
+--    end;
+--
+-- Note that for the signle bit value single quote is used, and for the multi-bit value double quote is used. Again, these three statements co-exist and oerate at the time, as shown Fig.2.3. 
+--
+--                                        ...............
+--                                        ...............
+--                                        ...............
+--                                        ...............
+--                                        ...............
+--                                        ...............
+--                                        ...............
+--                                        ...............
+--    
+--        Fig.2.3 Hardware realization of the three VHDL concurrent statements.
+--
+-- 2.3.2. WHEN-ELSE 
+--
+-- When-else, a conditional assignment statement, is essentially the VHDL version of generic multiplexers, and of ciyrse can be used to synthesize decoder, encoder, and de-multiplexer. The hexadecimal to 7-segment converter, shown in "Example_basic", 
+-- uses the when-else statement. In this case, all conditions for the assignments are based on the same signal. Such special case can also be coded using the with-select-when to be introduced in Chapter 10. The when-else can be more general in which 
+-- different set of signals are involved in the decision/selection process, as in the second example below.  
+--
+--  --  -- The following is a 4-BIT HEX value to 7-SEGMENT DISPLAY decoder (active-LOW).
+--  HEX0 <= "1000000" WHEN ain = "0000" ELSE -- '0' 
+--          "1111001" WHEN ain = "0001" ELSE -- '1' 
+--		    "0100100" WHEN ain = "0010" ELSE -- '2'
+--          "0110000" WHEN ain = "0011" ELSE -- '3'
+--		    "0011001" WHEN ain = "0100" ELSE -- '4'
+--		    "0010010" WHEN ain = "0101" ELSE -- '5'
+--		    "0000010" WHEN ain = "0110" ELSE -- '6'
+--		    "1111000" WHEN ain = "0111" ELSE -- '7'
+--		    "0000000" WHEN ain = "1000" ELSE -- '8'
+--		    "0011000" WHEN ain = "1001" ELSE -- '9'
+--		    "0001000" WHEN ain = "1010" ELSE -- 'A'
+--		    "0000011" WHEN ain = "1011" ELSE -- 'b'
+--		    "1000110" WHEN ain = "1100" ELSE -- 'c'
+--		    "0100001" WHEN ain = "1101" ELSE -- 'd'
+--		    "0000110" WHEN ain = "1110" ELSE -- 'E'
+--		    "0001110" WHEN ain = "1111" ELSE -- 'F'
+--		    "1111111"; -- default
+--
+-- The second example also shows how the priority is implied by the "else" clause. The relation (b = c) us mentioned first and therefore, the relation (e = f) is checked only if (b = c) is not true. In this case when (b = c) and (e = f), A = "00", as 
+-- shown in Fig.2.4. 
+--
+--    A <= "00" when b=c else 
+--         "01" when e=f else
+--         "11"; 
+--
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--    
+--      Fig.2.4 Synthesized circuit as shown by Quartus II's RTL viewer. 
+--
+-- The third example here, as shown in Fig. 2.5, uses the Boolean "don't care" condition. However, as std_logic is not a real value in the view of the compiler but merely a deifned type of ASCII characters, we need to invoke the function "std_match" 
+-- from the package "numeric_std" from the library "IEEE". This means adding a line of "use ieee.numeric_std.all" in the beginning of the VHDL code. Without the function "std_match" , the compiler will simple ignore the "-", and produce a wrong 
+-- circuit.
+--
+--    -- Utilizing not care operator "-" for bits that are not to be considered	 
+--    A <= "00" WHEN std_match(S, "1--") ELSE
+--         "01" WHEN std_match(S, "-1-") ELSE
+--    	   "10" WHEN std_match(S, "--1") ELSE
+--    	   "11";
+--
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--                             ...............
+--    
+--      Fig.2.5 Synthesized circuit of the "Don't care" example
+--
+-- When the condition specified in the "when" clause is incomplete, EDA software may either reject the design (as in early version of Quartus II) or try to synthesize it into hardware (as in current version of quartus II). Remember that "std_logic" 
+-- represents a hardware wire or a signal line with nine potential values. Therefore, for n inputs, there 9^n possible input combinations. The following VHDL code uses a two-bit signal "a" in the "when" clause but only four input combinations are 
+-- specified. Since from the EDA point of view there should be 81 input combinations possible, the circuit has 77 unspecified conditions. The current version of Quartus II will not reject this design. It will not even give an warning about this but 
+-- a simple message indicating that latches are inserted for this circuit. The idea is that when any of the 77 unspecified conditions appear, the output should remain as before and thus the outputs are latched. The circuit generated by the current 
+-- version of Quartus II is shown in Fig. 2.6. 
+--
+-- library IEEE; 
+-- use IEEE.std_logic_1164.all;
+-- 
+-- entity demo1 is port(
+--    a : in std_logic_vector(1 downto 0); 
+--    b : out std_logic_vector(3 downto 0);
+-- ));
+-- end; 
+--
+-- architecture demo of demo1 is 
+-- begin 
+--    b <= "0000" when a = "00" else 
+--         "0101" when a = "01" else 
+--         "1010" when a = "10" else  
+--         "1001" when a = "11"; 
+-- end ; 
+--
+--                                                                                          
+--                                                                                             ...............
+--                                                                                             ...............
+--                                                                                             ...............
+--                                                                                             ...............
+--                                                                                             ...............
+--                                                                                             ...............
+--                                                                                             ...............
+--                                                                                             ...............
+--                                                                                          
+--      Fig.2.6 Synthesized circuit of the above when-else statement example. Since here is no "default" specified, theoretically, undefined states exist and are handled by using latches as shown. 
+--
+-- To fully specify all possible input combinations, we may use the "default" clause. Following are two examples of using default in the "when-else" statement. In the first example, we add one  more possible output values "0010" at the end of the 
+-- statement without any condition. Note that this output values is the same as one of the previous outputs values. This last "unconditioned" output value is the "default" and will be assigned to the output when any of the 77 unspecified 
+-- conditions occur. The resulting circuit is shown in Fig. 2.7. Note that the above circuit with latches is not a true combinational circuit (because of the latches) but this circuit is. The second example shows that we may simply specified only 
+-- the first three conditions and leave the last condition unspecified, and thus the default value. This VHDL code will yield the same circuit. 
+--
+--    b <= "0010" when a = "00" else 
+--         "1001" when a = "01" else 
+--         "0101" when a = "10" else 
+--         "1111" when a = "11" else 
+--         "0010"; 
+--
+-- -------------------------------------------------------------
+--    -- Another version that uses "default"
+--    b <= "0010" when a = "00" else 
+--         "1001" when a = "01" else 
+--         "0101" when a = "10" else 
+--         "1111" 
+--
+--                                                 
+--                                                      ...............
+--                                                      ...............
+--                                                      ...............
+--                                                      ...............
+--                                                      ...............
+--                                                      ...............
+--                                                      ...............
+--                                                      ...............
+--                                                   
+--      Fig.2.7 Synthesized circuit of the same desired function with default included in the when-else statement. 
+--
+-- 2.3.3. COMPONENT INSTANTIATION 
+--
+-- In a hierarchical design, smaller building blocks are written in VHDL and saved in their own files resided in the project folder. To "instantiate" these "components", we refer to the library "work". There is no need for a line that says "library 
+-- work;" in the beginning of the VHDL code when using "entity work.name". There are two way to map: positional or name association.  
+--
+--    -- -- Component instatiation with positional association
+--    display0 : ENTITY work.sevenseg PORT MAP(a0, hex0);
+--    display1 : ENTITY work.sevenseg PORT MAP(a1, hex1);
+--
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--              
+--  Fig.2.8. Component instantiation example 
+--
+-- In the above example: "display0" and "display1" are the identifiers of the units for the upper level module. The identifier of the component itself is "sevenseg". It is found in a file named "sevenseg.vhd" in the currrent project folder with an 
+-- entity called "sevenseg". You may use the same building block several times in the upper level module and thus need different unit identifier to tell them apart. Positional mapping is used in this example: only the upper level module's signals are 
+-- mentioned: a0, a1, hex0 and hex1. In "sevenseg.vhd", the entity declaration declares "ain" first and "aout" last, and thus the above component instantiations maps "a0" and "a1" to "ain"'s  of their respective sevenseg.vhd (components). Same goes 
+-- to hex0 and hex1. This approach is simple but the positon must be correct. It may not be such a good idea when an entity has too many ports to map. 
+--
+--    -- Component instatiation with name association
+--    display0 : ENTITY work.sevenseg PORT MAP(ain => a0, aout = hex0);
+--    display1 : ENTITY work.sevenseg PORT MAP(ain => a1, aout = hex1);
+--    -- adding another component 
+--    entity work.prep PORT MAP(a => x, b => y, c => a1);
+--      
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--                ...............
+--              
+--  Fig.2.9. Component instantiation with name association  
+--
+-- Alternatively, we may use name association, as shown in Fig. 2.9. Here, we explicitly stated that "a0" or the upper level module is mapped to the "ain" of the sevenseg.vhd and "hex0" is mapped to the "aout", and so on. This approach is wordy but easier 
+-- to debug. Also shown in this example is the concept of "connection by name". The signal (or wire or net) "a1" of "display1" and the port "c" of the component "prep" to the input port of "display1". 
+--
+-- Another important mapping item in the component instantiation is the "generic map". Following is an example of a generic map. In this example, the component "debounce" will  accept a parameter called "CYCLES", which will determine the number of cycles
+-- for the pushbutton (key) debounce delay. This feature allows designers to construct parameterized components. 
+--
+--    clk_debounce : entity work.debounce 
+--       generic map(CYCLES => 8)
+--       port map(pin => ps2clk, output => ps2clkd, clock => clock);
+--
+--    -- The content of debounce.vhd ------------------------------------------
+--    LIBRARY IEEE;
+--    USE IEEE.std_logic_1164.ALL;
+--    
+--    ENTITY debounce IS 
+--    GENERIC(
+--       CYCLES : natural := 8 -- This is the default value of cycles
+--    );
+--    PORT(
+--       pin    : IN  std_logic;
+--       output : OUT std_logic;
+--       clock  : IN  std_logic
+--    );
+--    END debounce;
+--    
+--    ARCHITECTURE debounce of debounce IS 
+--       signal shift : std_logic_vector (CYCLES-1 downto 0);
+--    BEGIN 
+--       Process(clock) is 
+--          variable is_zero : boolean;
+--          variable is_one  : boolean;
+--       Begin  
+--          if(clock'event and clock = '1') then 
+--             shift <= shift(CYCLES -2 downto 0) & pin;
+--       	   is_zero := true;
+--       	   is_one  := true;
+--       	   
+--       	   for i in (CYCLES-1) downto 0 loop 
+--       	      if(shift(i) = '1') then 
+--       	         is_zero := false;
+--       	      elsif(shift(i) = '0') then 
+--       	         is_one := false;
+--       	      end if;
+--       	   end loop;
+--             
+--             if(is_zero) then 
+--       	      output <= '0';
+--             elsif(is_HIGH) then 
+--       	      output <= '1';
+--       	   end if;
+--          end if;
+--       End Process;
+--       
+--    END ARCHITECTURE;
+--
+-- 2.3.4. PROCESS 
+-- 
+-- In VHDL, sequential statements can only exist inside a construct called "process", and the process itself is a concurrent statement. Therefore, concurrent and sequential statements are completely seperated. The syntax of the process statement is: 
+--
+--    Process_statement <=
+--       [process_lable :] Process [ ( signal_name {, ...} | all ] [ is ] 
+--          { process_declarative_item }  
+--       begin 
+--          { sequential_statement } 
+--       end process [ process_label ] ;
+--
+-- Immediately, we can see that the structure of process statement is similar to that of the architecture body. The exception is that only concurrent statements are allowed in the architecture body whereas only sequential statements are accepted 
+-- inside the process statement. This is how the combinational and sequential circuits are distinguished in VHDL. 
+--
+-- First, the "process_label" is an optional identifier so the process can be easily located or identified. Next, the process is associated with a list of signal names. This is the "sensitivity list". The signals mentioned in the sensitivity list 
+-- are those the sequential circuit, which is defined by the process, will react to. A typical seqeuntial circuit will react to only clock and reset, but not the inptus. Any input changes to a sequential circut will not result in instantenous  
+-- output changes, unlinke the combinational circuits. Usually the sequential circuit will produce output changes only on the rising edge (or falling edge) of the clock. This is true even for the synchrnous clear signal. The only exceptions is the 
+-- asynchronous reset signal which will force the sequential circuit back to its initial state immediately. Therefore, we usually put only the clock and reset signals in the sensitivity list. 
+--
+-- The reserved word "all" is a later invention for those who like to use sequential statemens to describe combinational circuits. PRimarily, the "if-then-else" seuqential statement is so much like the typical software high level language that some 
+-- prefer it more than the "when-else" statement above. In such case, using "all will include every signals mentioned in the process in the sensitivy list and thus turn it into a combinational circuit; becaue input changes cause an instantaneous  
+-- response in the outputs. However, Quartus II (v13.1 and older) does not support the use of "all", and so we will still have to list all the inputs in the sensitivity list to achieve the same effect. Or, use a newer version of Quartus (i.e. v18.0 
+-- and newer), and select VHDL-2008 as a standard version of the language, then "all" will be available for use. The following example produces the exact same circuit as shown in Fig. 2.7.  
+--
+--    process(a) is begin 
+--       if(a="00") then b <= "0010";
+--          elsif(a="01") then b <= "1001"; 
+--             elsif(a="10") then b <= "0101"; 
+--                else b <= "1111"; 
+--       end if;
+--    end process;
+--
+-- The entire construct of a process is considered one concurrent statement. As such, we can have several processses inside an architecture body. This means that we can have several sequential circuits co-exist ina circuit: they may operate on different 
+-- clock and interact with each others. 
+--
+-- 2.4. Sequential Statements
+--
+-- The RTL sequential components include, but not limit to, registers, counters, shift registers, and most importantly the finite state machine (FSM). All thse can be described in VHDL at the functional or at the behavioral level. Bear in mind that 
+-- the VHDL code is describing real hardware that carry out the desired functions or behavior. Bear in mind that the VHDL code is describing real hardware that carry out the desired functions or behavior. Because the sequential circuits described at
+-- higher level sometime behave almost like a program being executed on a computer, confusion comes  easily. A software program runs oa computer, but, VHDL codes are instructions to build a custom hardware with the described behavior. 
+-- 
+-- 2.4.1. ASSIGNMENTS AND FUNCTIONS 
+--
+-- The signal assignment, "<=" as well as the functions from library mentioned for concurrent statements also work inside process. However, once inside process, the assignment will occur only on specific condition; which is usually the rising or falling 
+-- edge of the clock signal. More details will be presented in the next chapter. 
+--
+-- 2.4.2. IF STATEMENT 
+--
+-- The syntax of the "if" statement is a follows: 
+--
+--    if_statement <= 
+--       [ if_label : ] if condition then   
+--          { sequential_statement } 
+--       {elsif condition then 
+--          { sequential_statement } } 
+--       [else 
+--           { sequential_statement } ] 
+--       end if [ if_label ];
+--
+-- Using "if", "elsif" and "else", multiple-layer nested decision can be made. Designer should remember that there is only one outcome from the entire if statement. Since such stattement is inside a process, which is in turn governed by the signals 
+-- listed in the sensitivity list. If we allow only clock and reset in the sensitivity list, then the "if" statement will be "executed" each clock or reset transaction only.
+--
+-- The most important usages of "if" is to determine the rising edge or falling edge of the clock and the reset operations. OF course, "if" statement is very important for the decision making, in a role similar to that in a high level language. Following 
+-- example shows the use of "IF-ELSIF-ELSE" to priotize the decisions. The first layer "IF" checks condition S = "100" which has the highest priority. The second layer "ELSIF" occurs only if the previous condition is false. Essentially, A <= "01" only 
+-- when S /= "100" and S = "010". The last "ELSE" is carried out only when all previous conditions are false: S /= "100" and S /= "010". 
+--
+--    Process(clock, reset)
+--       BEGIN 
+--          if(reset = '1') then a <= "10"; 
+--          elsif(clock'event AND clock = '1') then 
+--             if(S = "100") then A <= "00"; 
+--             elsif(S = "010) then A <= "01" ;
+--             else A <= "11"; 
+--             end if; 
+--          end if; 
+--       END PROCESS;
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

@@ -1,0 +1,5 @@
+- Question:
+ Assuming that the condition assignment in Problem 8 will be realized using sequential circuit with a clock signal = "clk" and a reset signal = "rst", write the VHDL process that realizes the same conditional assignment but 
+ as sequential circuit using "if-then-else" statement.
+
+- Answer: 

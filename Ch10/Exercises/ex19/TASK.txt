@@ -1,0 +1,19 @@
+-- Problem: 
+-- Construct a procedure to produce the parity bit with any number of inputs bits. Replace the function "parity" with this procedure and see if it makes any difference?
+--
+--
+-- Answer:
+-- 
+-- Procedure PARITY (
+--    signal Number : in  std_logic_vector; 
+--    signal P_bit  : out std_logic
+-- ) Is
+-- Begin 
+--    for i in number'range loop 
+--       P := P xor number(i);
+--    end loop; 
+-- End Procudure PARITY;
+--
+-- It should make no diffence in RTL when the procedure is generated into a circuit, compared to when it is being generated from a function. For "function" or "procedure" the produced ciruicts are identical.
+--
+-- 

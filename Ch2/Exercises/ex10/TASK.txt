@@ -1,0 +1,11 @@
+- Question:
+ Draw the logic circuit schematics described by the following VHDL codes. 
+
+    Signal a, b, c: std_logic_vector(3 downto 0); 
+	Signal x, y, z: std_logic_vector(0 to 3); 
+    .......................................................
+	a <= x and z; 
+	b <= y and z; 
+	c <= x or y; 
+	
+- Answer: 

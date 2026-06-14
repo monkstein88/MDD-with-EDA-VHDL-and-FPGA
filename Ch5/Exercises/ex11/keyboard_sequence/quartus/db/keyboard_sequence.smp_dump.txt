@@ -1,0 +1,8 @@
+
+State Machine - |keyboard_sequence|SV
+Name SV.rdy2 SV.ack1 SV.chk2 SV.chk1 SV.rdy1 
+SV.rdy1 0 0 0 0 0 
+SV.chk1 0 0 0 1 1 
+SV.chk2 0 0 1 0 1 
+SV.ack1 0 1 0 0 1 
+SV.rdy2 1 0 0 0 1 

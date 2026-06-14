@@ -1,0 +1,15 @@
+- Question:
+ Fill in the truth table on the right according to the VHDL description. 
+ 
+    Signal X, Y : std_logic;                   +----------------+------+
+	Signal W, V : std_logic;                   |  W     V    Y  | X    |
+	...										   |  0     0    0  |      |
+		X <=   Y  when W" else 		     	   |  0     0    1  |      |
+		    not Y when not V else		       |  0     1    0  |      |
+				'0';		                   |  0     1    1  |      |
+					      			   	       |  1     0    0  |      |
+											   |  1     0    1  |      |
+											   |  1     1    0  |      |
+											   |  1     1    1  |      |
+										       +----------------+------+
+- Answer: 

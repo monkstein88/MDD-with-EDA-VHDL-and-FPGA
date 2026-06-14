@@ -1,0 +1,4 @@
+- Question:
+ Assuming that S is "unsigned", A is "signed" and B is an "integer". Write the correct VHDL assignment statement with appropriate conversion functions for S = A + B.
+
+- Answer: 

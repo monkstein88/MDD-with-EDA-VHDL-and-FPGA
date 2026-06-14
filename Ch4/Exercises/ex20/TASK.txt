@@ -1,0 +1,6 @@
+- Question:
+  The hex-to-sevenseg converter in section 4.3.4 assumes that the 4-bit input represents a hexadecimal number and so the patterns to be generated are recognizable as corresponding numbers. However, we may consider 
+  the 4-bit input as mere four binary wiring giving us 16 possible codes. Randomly choose 16 patterns possible for a 7-segment display. These 16 patterns do not include the '0' - 'F' already used in the hex-to-sevenseg 
+  design. Construct a table showing how the 4-bit codes correspond to these 16 patterns. Modify "sevenseg.vhd" and construct a simple design to verigy the correctness of all 16 patterns.
+  
+- Answer: 

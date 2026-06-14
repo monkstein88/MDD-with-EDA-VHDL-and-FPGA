@@ -1,0 +1,8 @@
+-- Problem: 
+-- Create a subtype for 32-bit signed integer numbers. The base type is integer.
+
+
+-- Answer: 
+-- subtype int_32t is integer'range integer'low to integer'high.
+
+

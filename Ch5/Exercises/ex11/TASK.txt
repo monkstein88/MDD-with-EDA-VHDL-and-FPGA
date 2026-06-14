@@ -1,0 +1,6 @@
+ Question/Problem: 
+  Further modify the design in PRoblem 10 so LEDR(0) is turned off by typing "OFF" on the PS/2 keyboard instead of the "Enter" key. 
+  
+  
+ Solution/Answer:
+ 

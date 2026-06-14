@@ -1,0 +1,6 @@
+ Question/Problem: 
+   Incorporate the new "sevenseg_mod.vhd" into the Ticker Display design. Then, assign names to the four phrases: the original phrase is W, the three new phrases are named: X, Y and Z. The keyboard input "W", "X", "Y" or "Z" 
+   will switch between the phrases for display.
+   
+ Solution/Answer:
+ 

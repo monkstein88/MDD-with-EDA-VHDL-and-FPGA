@@ -1,0 +1,5 @@
+- Question:
+  Modify the BCD counter so it will count with five BCD digits instead of four. For DE1 board, the display will still be 00.00 to 99.99 seconds since thre are only four 7-segment displays. For DE1-SoC and DE2-115 boards, we may  
+  use file 7-segment displays for 00.000 to 99.999 seconds. Force a constant "1111111" to all unused 7-segment displays to turn the display off. 
+  
+- Answer: 

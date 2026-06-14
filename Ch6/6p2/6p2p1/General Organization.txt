@@ -1,0 +1,69 @@
+6.2 Video Memory
+
+In previous screen test examples, we contol only one animated object on screen by keeping "mx" and "my" in registers or in the form of counters. 
+This approach is impractical when we deal with many objects on screen. The typical approach of video system design is to use a video RAM. Video 
+RAM is a memory whose storage space is mapped onto the screen. Thereby transforms the problem of keeping track of "hcount" and "vcount" to the 
+design problem of dealing with video memory read/write operations. Here, we will introduce FPGA's built-in memory blocks and show how to incorporate 
+them in the digital designs. We will also address the memory read and write timing issues. 
+
+6.2.1 General Organization
+
+As we have learned from designing the screen test circuits, the "hcount" and "vcount" in the VGA timing circuit represents the screen coordinate of 
+the current pixel. The idea of video memory is to convert the screen coordinates to video memory addresses such that one memory location represents 
+one pixel on screen. To simplify the design, we will use a dual-port Video RAM as in the figure below, such that port A is used by the timing circuit 
+to constantly read from the video memory and show whatever stored in the memory onto screen; and port B will be used by other circuit to write to the 
+video RAM. Even though they share the same memory space, the operations of ports A and B are totally independent. 
+
+--                                       
+--                                                             +----+        +----+
+--                                     +-----------+  hs1      | /\ |  hs2   | /\ |                      
+--                 +------+            |           |---------->|/__\|------->|/__\|-------------> VGA_HS       
+--   clock -*----->|      |  pclock    |           |           +----+        +----+
+--          |      | PLL  |----*------>|  Timing   |           +----+        +----+
+--   reset -+--*-->|      |    |       |  Circuit  |  vs1      | /\ |  vs2   | /\ |
+--          |  |   +------+    |       |           |---------->|/__\|------->|/__\|-------------> VGA_VS
+--          |  |               |       |           |           +----+        +----+
+--          |  +---------------+------>|           |           +----+     
+--          |                  |       |           |  b1       | /\ |
+--          |                  |       |           |---------->|/__\|--------------------------------+
+--          |                  |       +-----------+           +----+                                |
+--          |                  |         |     |                                                     |
+--          |                  |         |     / vcount             +---------------------+          |
+--          |                  |         |     |                    |      Video RAM      |          |
+--          |                  |  hcount /     +------->|   paddr   |                     |          |
+--          |                  |         |              |-----/---->| address_a           |          v
+--          |                  |         +------------->|           |                     | pdata  +----+ 
+--          |                  |                            "-"---->| data_a          q_a |---/--->| D  |---/--->
+--          |                  |                            '0'---->| wren_a              |        |    |        R,G,B      
+--          +------+           +----------------------------------->| clock_a             |        +----+
+--                 |                                                |                     |
+--   mem_adr ------+-------------------/--------------------------->| address_b           |
+--    mem_in ------+-------------------/--------------------------->| data_b          q_b |---------+
+--    mem_wr ------+----------------------------------------------->| wren_b              |         |
+--                 +----------------------------------------------->| clock_b             |         |
+--                                                                  +---------------------+         |          
+--                                                                                                  |
+--                                                                                                  |
+--   mem_out <-------------------------/------------------------------------------------------------+
+--
+--                          VGA interface circuit with a dual-port video RAM; DE1 version
+
+As shown in the figure above, the Video RAM is constructed from a dual-port "altsyncram" megafunction. The name "altsyncram" means Altera's syncrhonous 
+RAM. The term "syncrhonous" refers to the fact that the memory address, data and write enable signals will be loaded to a set of registers be before they 
+are actullay used by the RAM itself. Therefore, the read and write  operations to the "altsyncram" are all syncrhonized with the rising edge of the clock 
+signal. When the memory address, data and write enable are sent to the "altsyncram", the actual RAM will not see them until the next rising edge of the 
+clock. Therefore, there is one cycle mandatory delay for the memory read and write operations. The input registers are mandatory but the output registers 
+are optional, and we will often choose not to have registered outputs. To get the correct timing we need to delay "VGA_HS" and "VGA_VS" signals so they 
+are synchronized with the RGB signals. In the figure above, a block with" /\ " is used to indicate the insertion of a one clock cycle delay. We need to delay
+"VGA_HS" and "VGA_VS" for two clock cycles and the "blank signal for one"/__\" clock cycle. In practice, one clock cycle delay is realized by one 'D flip-flop'
+
+The DE1 version shown in the figure implements the "blank" function by loading the "pdata" from the Video RAM to output registers for RGB via the "blank" signal.
+Because "VGA_HS" and "VGA_VS" must synchronize with the RGB outputs, they are delayed for two pixel clock cycles. In the DE2-115 and the DE10-STANDARD versions, 
+we no longer need to implement the "blank" function. The signal ""blank" is the "VGA_BLANK_N" to be sent to the video DACs. The "pdata" will also be directly
+sent to the video DACs without a register as in the figure above. However, the video DACs in ADV7123 do have registers for the inputs, and therefore, we still 
+need to insert two clock cycle delays for both "VGA_HS" and "VGA_VS".
+
+The functional block diagram above, has many buses marked but without specifying the width. Also, we did not specify the Video RAM size. These numbers will 
+be determined next after we examine the hardware resources constraints. Besides the DE boards' hardware suupports for the VGA ports, we must consider the 
+built-in memory capacities fo different FPGAs. In addition we need to examine the memory sizes related to the color depth selection and the screen coordinate 
+to memory adress mapping scheme.

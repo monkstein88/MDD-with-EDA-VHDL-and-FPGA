@@ -1,0 +1,7 @@
+ Question/Problem: 
+  Draw the flowchart of a FSM that can handle two-byte scan codes which begin with x"E0". This can be accomplished by simply ignoring x"E0". Also, when the PS/2 keyboard is initializaed, it will send a "self-test successful" code, x"AA".
+  The design should also ignore this.
+           
+  
+ Solution/Answer:
+ 

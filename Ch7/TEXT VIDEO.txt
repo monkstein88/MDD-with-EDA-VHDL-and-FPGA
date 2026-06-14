@@ -1,0 +1,10 @@
+-- TEXT VIDEO
+--
+-- This chapter introduces the design of a video interface with hardware bitmap fonts. Instead of dealing with one pixel on screen at a time, we will be dealing with predefined 
+-- characters, symbols, sprites or objects. The primary application is of course for the text video. In typical software methods, fonts are stored in files and are constructed 
+-- onto screen one pixel at a time when when displaying a character. Many embedded systems wee designed with direct hardware support similar to the method to be presented here. 
+-- The idea is to have the bitmap fonts stored in a ROM. We may also refer to it as a lookup table or a font table. The ROM holding the bitmap fonts is embedded in the video 
+-- interface circuit such that the hardware will provide the appropriate pixel RGB signals at the correct time. The disadvantage of this hardware technique is that the 
+-- selection of fonts is often limited. In fact, the design examples in this chapter will have only one set of fonts.
+--
+ 

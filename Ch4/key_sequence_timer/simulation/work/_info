@@ -1,0 +1,90 @@
+m255
+K4
+z2
+13
+!s112 1.1
+!i10d 8192
+!i10e 25
+!i10f 100
+cModel Technology
+dC:/intelFPGA/16.1
+Edebounce
+Z0 w1653939519
+Z1 DPx3 std 6 textio 0 22 zE1`LPoLg^DX3Oz^4Fj1K3
+Z2 DPx4 ieee 14 std_logic_1164 0 22 eNV`TJ_GofJTzYa?f<@Oe1
+Z3 dC:/Users/DevPC/Perforce/MDD_Book/Ch4/P5_key_sequence_time/simulation
+Z4 8C:/Users/DevPC/Perforce/MDD_Book/Ch4/P5_key_sequence_time/vhd_src/debounce.vhd
+Z5 FC:/Users/DevPC/Perforce/MDD_Book/Ch4/P5_key_sequence_time/vhd_src/debounce.vhd
+l0
+L7
+V5Sig6>hl4XV0V_6CImEUA1
+!s100 n5m82^?7X;Ze8<?^[BUo>1
+Z6 OV;C;10.5b;63
+32
+Z7 !s110 1653939839
+!i10b 1
+Z8 !s108 1653939839.000000
+Z9 !s90 -reportprogress|300|-work|work|-2002|-explicit|-stats=none|C:/Users/DevPC/Perforce/MDD_Book/Ch4/P5_key_sequence_time/vhd_src/debounce.vhd|
+Z10 !s107 C:/Users/DevPC/Perforce/MDD_Book/Ch4/P5_key_sequence_time/vhd_src/debounce.vhd|
+!i113 1
+Z11 o-work work -2002 -explicit
+Z12 tExplicit 1 CvgOpt 0
+Artl
+R1
+R2
+Z13 DEx4 work 8 debounce 0 22 5Sig6>hl4XV0V_6CImEUA1
+l27
+L22
+V;NL5=@Ob^YVK5zT[B7ogB0
+!s100 2CJ;T35ENZ3n?g:>dP6Go3
+R6
+32
+R7
+!i10b 1
+R8
+R9
+R10
+!i113 1
+R11
+R12
+Etb_debounce
+Z14 w1653938498
+Z15 DPx4 ieee 11 numeric_std 0 22 :ASDNFgHXf_ih3J@9F3Ze1
+R1
+R2
+R3
+Z16 8C:\Users\DevPC\Perforce\MDD_Book\Ch4\P5_key_sequence_time\vhd_src\tb_debounce.vhd
+Z17 FC:\Users\DevPC\Perforce\MDD_Book\Ch4\P5_key_sequence_time\vhd_src\tb_debounce.vhd
+l0
+L6
+VOz6JZgM2M@=Qb>0LnP[XK0
+!s100 _AMz]R4:L7GRVkJG?>;eB3
+R6
+32
+Z18 !s110 1653938504
+!i10b 1
+Z19 !s108 1653938504.000000
+Z20 !s90 -reportprogress|300|-work|work|-2002|-explicit|-stats=none|C:\Users\DevPC\Perforce\MDD_Book\Ch4\P5_key_sequence_time\vhd_src\tb_debounce.vhd|
+Z21 !s107 C:\Users\DevPC\Perforce\MDD_Book\Ch4\P5_key_sequence_time\vhd_src\tb_debounce.vhd|
+!i113 1
+R11
+R12
+Atestbench
+R15
+R1
+R2
+DEx4 work 11 tb_debounce 0 22 Oz6JZgM2M@=Qb>0LnP[XK0
+l35
+L14
+Vmai;05lF1lMzG4mVO>WTT2
+!s100 N0?Ga5HHSC`Jg?KbO0Fj]1
+R6
+32
+R18
+!i10b 1
+R19
+R20
+R21
+!i113 1
+R11
+R12

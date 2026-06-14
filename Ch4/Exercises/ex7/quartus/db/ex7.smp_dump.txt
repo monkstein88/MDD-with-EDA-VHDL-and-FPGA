@@ -1,0 +1,7 @@
+
+State Machine - |ex7|KEY_state
+Name KEY_state.s4 KEY_state.s3 KEY_state.s2 KEY_state.s1 
+KEY_state.s1 0 0 0 0 
+KEY_state.s2 0 0 1 1 
+KEY_state.s3 0 1 0 1 
+KEY_state.s4 1 0 0 1 

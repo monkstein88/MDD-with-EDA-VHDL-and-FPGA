@@ -1,0 +1,12 @@
+ Question/Problem: 
+  The two-wire handshaking in this chapter may be carried out in the following way with two wires: "ready" is sent from host to the device and "busy" is from the device to the host. Initially, "ready" = '0' and "busy" = '1'. 
+  (1) When the device have the data ready to be retrieved, it pulls down "busy" = '0', and of course, the data is now valid. 
+  (2) The host, when "busy" = '0' is detected, will retrieve the valid data and force "ready" = '1'. 
+  (3) The device will force "busy" = '1' indicating that data is no longer valid. 
+  (4) The host will return "ready" back to '0' when it sees "busy" = '1'. The device will again pull down "busy" to '0' when the next data is ready to be retrieved. 
+  
+      a. Draw a state diagram of the host circuit that uses such handshaking protocol. You may assume a simple action when the host retrives the data from the device. 
+	  b. Draw a flowchart of the same design. 
+  
+ Solution/Answer:
+ 

@@ -1,0 +1,18 @@
+-- Problem: 
+-- Describe a modulo-N counter using the "wait-until" statement, wehere N is a 4-bit unsigned number derived from the DE board'sswitches: SW(3 downto 0).
+-- 
+-- Answer:
+--
+--    
+-- Modulo_N_counter : PROCESS IS 
+--    variable cnt : natural range 0 to (2**SW'LENGTH) := 0; 
+-- BEGIN 
+--    wait until clock = '1'; 
+--      if(reset = '1') then cnt := 0;
+--      elsif(cnt = to_integer(unsigned(SW))) 
+--         cnt := 0; 
+--      else 
+--         cnt := cnt+1 ;
+--      end if;
+-- END PROCESS;
+--

@@ -1,0 +1,20 @@
+Fitter Status : Successful - Wed Dec 28 03:58:58 2022
+Quartus Prime Version : 18.1.1 Build 646 04/11/2019 SJ Standard Edition
+Revision Name : mandelbrot_onchip_sram
+Top-level Entity Name : Mandelbrot
+Family : Cyclone V
+Device : 5CSXFC6D6F31C6
+Timing Models : Final
+Logic utilization (in ALMs) : 614 / 41,910 ( 1 % )
+Total registers : 559
+Total pins : 63 / 499 ( 13 % )
+Total virtual pins : 0
+Total block memory bits : 2,621,440 / 5,662,720 ( 46 % )
+Total RAM Blocks : 320 / 553 ( 58 % )
+Total DSP Blocks : 17 / 112 ( 15 % )
+Total HSSI RX PCSs : 0 / 9 ( 0 % )
+Total HSSI PMA RX Deserializers : 0 / 9 ( 0 % )
+Total HSSI TX PCSs : 0 / 9 ( 0 % )
+Total HSSI PMA TX Serializers : 0 / 9 ( 0 % )
+Total PLLs : 1 / 15 ( 7 % )
+Total DLLs : 0 / 4 ( 0 % )

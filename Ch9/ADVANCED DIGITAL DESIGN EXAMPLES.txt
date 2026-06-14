@@ -1,0 +1,57 @@
+-- ADVANCED DIGITAL DESIGN EXAMPLES --
+--
+-- This chapter will introduce several advanced design examples such as PS/2 mouse interface, video interface with external SRAM, hardware mouse pointer/cursor support, fixed-point arithmetic circuits, and 
+-- floating-point arithmetic circuits. These designs will be presented as part of a digital system that draws fractal images from the Mandelbrot set. The PS/2 mouse will be used as a pointing device and its 
+-- buttons for zoom in and zoom out functions. The external SRAM on DE1 and DE2-115 boards are used as the video memory to provide an 8-bit color depth with the full VGA 640 x 480 resolutio for displaying 
+-- the fractal images. DE1-SoC does not have SRAM on FPGA side, but its internal memory size is sufficient to support the color depth and resolution requirements. The VGA interface will also support a 
+-- hardware mouse pointer/cursor so that the PS/2 mouse can be a true pointing device. The calculations of Mandelbrot set will be carried out first with fixed-point arithemetic on complex numbers. Next, 
+-- Altera's double precision floating-point arithmetic circuits are introduced to privide much needed calculation precision and hence the fractal image resolution. The figure below shows the functional block 
+-- diagram of this Mandelbrot digital system.
+--
+--                                                                                            +----------------------+ 
+--                +-------------------------------------------------------------------------->|   VGA interface      |----------------> VGA_PCLK
+--                |                                                                           |     with SRAM        |----------------> VGA_HS
+--                |  +----------------------------------------------------------------------->|        and           |----------------> VGA_VS 
+--                |  |   +---------------------------------------+                            |      hardware        |----------------> VGA_BLANK
+--  CLOCK_50M >---*--+-->| FSM                                   |   10                       |    mouse cursor      |     8
+--                |  |   | Mandelbrot                           X|---/-->|           mem_addr |                      |-----/----------> VGA_R
+--    RESET_N >---+--*-->|                                       |   9   |------/------------>|                      |     8
+--                |  |   |                                      Y|---/-->|     19             |                      |-----/----------> VGA_G
+--                |  |   |                                       |           8         mem_in |                      |     8
+--                |  |   |                                 mem_in|-----------/--------------->|                      |-----/----------> VGA_B
+--                |  |   |                                       |                     mem_wr |                      |
+--                |  |   |                                 mem_wr|--------------------------->|    (VGA_SRAM.vhd)    |
+--                |  |   +---------------------------------------+                            |                      |-----/----------> SRAM_ADDR
+--                |  |      ^    ^      |            ^    ^                                   |                      |    18
+--                |  |      |    |      |            |    |                                   |                      |--------/-------> SRAM_DQ
+--                |  |      |zin |zout  |ack         |    |                     10    mouse_x |                      |       16
+--                |  |      |    |      v            *----+---------------------/------------>|                      |----------------> SRAM_WE_N
+--                |  |   +----------------+          |    |                                   |                      |----------------> SRAM_UB_N
+--                |  |   | FSM            |          |    |                     10    mouse_y |                      |----------------> SRAM_LB_N
+--                |  *-->| Mouse          |          |    *---------------------/------------>|                      |----------------> SRAM_OE_N
+--                |  |   | zoom           |          |    |                                   |                      |----------------> SRAM_CE_N
+--                *--+-->|                |          |    |                                   +----------------------+
+--                |  |   |                |          |    |
+--                |  |   |                |          |    |
+--                |  |   |                |          |    |
+--                |  |   |                |          |    |                            
+--                |  |   +----------------+          |    |                         |\                        +--------------+
+--                |  |      ^          ^             |    |                         | \              +------->| sevenseg_mod |----> HEX0
+--                |  |      |          |             |    |                         |  \             |        +--------------+
+--                |  |      |lb        |rb           |    |       X"B154" --------->|   |            |        +--------------+
+--                |  |      |          |             |    |                         | M |   disp     +------->| sevenseg_mod |----> HEX1
+--                |  |      |          |             |    |                         | U |----/---->->|        +--------------+ 
+--                |  |      |          |             |    |                         | X |    16      |        +--------------+
+--                |  |      |          |             |    |       X"D0AE" --------->|   |            +------->| sevenseg_mod |----> HEX2
+--                |  |   +-----------------+ mouse_x |    |                         |  /             |        +--------------+ 
+--                |  |   | left_    right_ |---/-----+    |                         | /^             |        +--------------+
+--                |  +---| button   button |  10          |                         |/ |             +------->| sevenseg_mod |----> HEX3
+--                |      |                 |      mouse_y |                            |                      +--------------+ 
+--                +------|   PS/2 Mouse    |----/---------+                            |
+--                       |   Interface     |   10                                      |
+--    PS2_CLK   >--------|                 |                done                       |
+--                       |                 |-------------------------------------------+
+--    PS2_DATA  >--------| (ps2mouse.vhd)  |                         
+--                       +---------------- +
+--                         
+--                                    Functional Block Diagram of the Mandelbrot system

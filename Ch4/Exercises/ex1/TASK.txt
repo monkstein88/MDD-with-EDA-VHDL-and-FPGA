@@ -1,0 +1,5 @@
+- Question:
+ Implement the "problem4" design in section 4.2.4 using Quartus II. AFter the compilation, check the "Compilation Report" for the numbers of "Total Logic Elements" and "Total registers". Copare the state diagram in the 
+ "State Machine Viewer" with that in Fig.4.4. 
+
+- Answer: 

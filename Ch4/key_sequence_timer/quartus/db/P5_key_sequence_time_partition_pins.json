@@ -1,0 +1,25 @@
+{
+	"partitions" : [
+		{
+			"name" : "Top",
+			"pins" : [
+				{
+					"name" : "LED",
+					"strict" : false
+				},
+				{
+					"name" : "CLOCK",
+					"strict" : false
+				},
+				{
+					"name" : "ARESET_N",
+					"strict" : false
+				},
+				{
+					"name" : "KEY_IN",
+					"strict" : false
+				}
+			]
+		}
+	]
+}

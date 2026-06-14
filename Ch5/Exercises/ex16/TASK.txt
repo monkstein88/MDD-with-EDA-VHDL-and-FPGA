@@ -1,0 +1,7 @@
+ Question/Problem: 
+   The Ticker Display design in section 5.4. has one pre-defined phrase of 16 characters (or hexadecimal numbers). To create at least three more such phrases, we may need to modify even more the 7-segment patterns for
+   new phrase to display correctly. First, construct three 16-character long phrases. Then, check if 16 7-segment patterns (including "blank") are sufficient to display the original phrase and three new ones. Finally, 
+   modify "sevenseg_mod" s it supports all the necessary "characters".
+   
+ Solution/Answer:
+ 

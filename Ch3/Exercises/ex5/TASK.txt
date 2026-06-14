@@ -1,0 +1,4 @@
+- Question:
+ Write a VHDL code to describe a 4-to-1 multiplexer and then write a VHDL to describe the same function with three 2-to-1 multiplexers based on the schematic from Problem 4. Will the circuits produced after the compilations be the same?
+ 
+- Answer: 

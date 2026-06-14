@@ -1,0 +1,6 @@
+- Question:
+ Change the problem statement in Problem 4 from section 4.2.4 such that the user will press the pushbuttton three times to toggle the LED on/off. Design and implement the FSM using Quartus II. Check the "Compilation Report" for 
+ the numbers of "Total Logic Elements" and "Total Registers". Also compare the state diagram produced by Quartus II in its "State Machine Viewer" with the state diagram drawn for this modified problem 4. 
+ 
+ 
+- Answer: 

@@ -1,0 +1,5 @@
+- Question:
+Write the VHDL statement to declare "condition" as a Boolean type signal. Then, write the VHDL statement to declare "condition" as a Boolean type variable.  
+
+
+- Answer: 

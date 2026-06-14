@@ -1,0 +1,228 @@
+-- 10. MORE ABOUT VHDL
+--
+-- In previous chapters, only part of VHDL features and statements were used in the design examples. This chapter will introduce the rest of the VHDL features and statements. The VHDL was first recognized as an IEEE standard in 1987,
+-- and was revised and finalized in 1993. There were some minor revisions publisshed in year 2000. Even though the FPGA was invented in mid-1980, it's popularity really took off in the 1990's. Primarily due to the increase of FPGA 
+-- size and thus is more useful for practical diigtal designs, as well as the advancement of the EDA software tools. When we compare these time lines, we will understand why so many VHDL features and statements in this chapter are 
+-- simulation related. Without FPGA, the almost immediate implementations and verifications of the digitial designs were not possible. Hence, simulation tools were essential in those days to make sure that the designs are correct  
+-- before embarking on the actual implementations. When the implementations took the form of application-specific integrated circuit (ASIC) or printed circuit board (PCB), the turnaround time is usually months.
+--
+-- VHDL was designed so that it can be used to not only describe digital circuits but, also to instruct the simulation process of the digital circuits. A VHDL simulator is a circuit simulator that takes VHDL codes for both circuit 
+-- descriptions and simulation instructions. Modern EDA tools, such as Quartus II, have different type of simulators. For example, the ModelSim-Altera (ModelSim-Intel) accompanied Quartus II is a netlist simulator. The VHDL code is
+-- first compiled by Quartus II to generate a "netlist" or a list of primitive components such as logic gates, and their interconnections. ModelSim will perform the circuit simulation based on that netlist. ModelSim also has a GUI to 
+-- allow designers to give simulation conditions and instructions. In this case, the ModelSim simulates the actual digital circuit with precise timing characteristics of the circuit when implementing using the target FPGA.
+--
+-- For modern digital designs, we need to make distinctions between the synthesizable and non-synthesizable VHDL features and statements. As already shown in this book, modern digital designers do not need to learn too many VHDL 
+-- features and statements before proceeding to use VHDL for complex digital designs. This is actually a good thing since the emphasis should alwyas be on the digital designs and the description language should simply be the communication 
+-- medium between the designers nad the EDA software tools. 
+--
+-- 10.1. COMPILER DIRECTIVES
+--
+-- Besides describing digital circuits, some VHDL statements are intended to communicate with the VHDL compiler. We will call these the "compiler directives", as these are commands to the compilers so the VHDL codes are properly processed. 
+-- In the early days of VHDL, some VHDL statements were designed to directly give commands not to compiler but to the circuit simulators. These are summarized in section 10.1.3. While thse statements are still valied, they are considered 
+-- "non-synthesizable". 
+--
+-- 10.1.1. ASSERT AND REPORT
+--
+-- VHDL provides some statements for compilation time actions. This is particularly useful when creating a parameterized reusable entity. User may inadvertently use a wrong (usually out of range) parameter for design intention. This 
+-- type of error may not be detected by the compiler, and thus may produce an unusable circuit. The "assert" statement will give users a warning during compilation time and may stop the compilation processs altogether. There are four 
+-- "severity" levels: 'note' , 'warning', 'error' and 'failure. If the "severity" clause is omitted, the default value is "error". This will give the compiler a clue to determine whether to stop the further processing. Predefined 
+-- sentences are shown in the compiler's information screen. So, another usage is simply to force the compiler to show on the infirmation screen that the "report "statement has been processed. 
+--
+--    Assertion_statement <= [label : ] assert condition 
+--                                     [ report expression ] [ severity expression ];
+--                           
+--    Report_statement <= [label : ] report expression [ severity expression ];
+-- 
+--    Type severity_level is (note, warning, error, failure);
+--
+--    assert divisor /= 0
+--           report "Divisor cannot be zero!";
+--            severity failure;
+--
+--
+--    assert(SAMPLE_RATE = 8 or SAMPLE_RATE = 32 or SAMPLE_RATE = 48 or SAMPLE_RATE = 96) 
+--          report "The selected sample rate was not supported."  
+--          severity error;
+--
+--
+-- The "condition" specified after "assert" must be false for the "report" and "severity" to be acted on by the compiler. This is somewhat in reverese of the regular use of Boolean relations in other statements. The second example above 
+-- is from the audio interface design from Chapter 8. In that case, we allow only four possible sample rate frequencies as listed. If the input "SAMPLE_RATE" does not match any one of them, the pre-define statement in "report" is printed 
+-- out by the compiler on the information window and the compilation process is stopped. 
+--
+-- 10.1.2. DATA RELATED 
+--
+-- The "access" type was defined similar to a pointer in high-level programming languages such that it is used to refer to other objects. The uses of "access" type are restricted to variables. This type is not synthesizable. 
+--
+--    Access_type_definition <= 
+--             access subtype_indication
+--
+--
+--    type days is (sun, mon, tues); 
+--    signal DOW : days; 
+--    type days_ptr is access days;
+--
+--
+-- VHDL has an "alias" declaration allowing designers to use alternate names for signals or variables. We have used this in previous chapters for clock and reset signals. 
+--
+--    Alias_declaration <= 
+--          alias alias_designator [ : subtype_indication ] is name [ signature ]; 
+--
+--    alias clock : std_logic is Clock_50;
+--    alias reset : std_logic is KEY(0);
+--
+-- A "subtype" is a restricted version of the "base type". For example, the "type" integer includes negative numbers, zero and positive numbers. Use "integer" as the base type, the subtype "natural" is defined as integer but with a limited 
+-- range of 0 to largest positive number. Similarly, a subtype "positive" is defined so it excludes 0.  In the following examples, "integer'high" means the highest values of "integer". The 'high suffix is called and attribute. We will see this 
+-- in the next section. 
+--
+--    Subtype_declaration <=   
+--           subtype identifier is subtype_indication; 
+--
+--
+--    Subtype_indication <= 
+--            [ resolution_function_name ] type_mark [ constraint ]
+--
+--    subtype NATURAL  is integer range 0 to integer'high; 
+--    subtype POSITIVE is integer range 1 to integer'high;
+--
+-- 10.1.3. SIMULATION RELATED 
+--
+-- The reserved word "after" in VHDL was used to specify the delay time for simulation purposes. There are two types of delay mechanism: inertial (default) and transport. Users may choose the use "reject" to specify different delay mechanism at 
+-- different times for the same assignment statement. 
+--
+--    Waveform_element <=
+--             value_expression [ after time_expression ];
+--
+--    Disconnect_specification <=
+--             disconnect guarded_signal_specification after time_expression 
+--
+--    Delay_mechanism <= 
+--             transport | [ reject time_expression ] inertial        
+--
+-- The "delay_mechanism" refers to the two timing models: transport and inertial. Briefly, "transport" means the delay time is associated with the signal transmission; and "inertial" means the delay time is associated with the logic gates or 
+-- circuits. The "intertial" delay model is the default. 
+--
+-- The following is an example of using the "after" to specify that 'D' will be assigned with "A and B" 100 [ns] later than 'C'. Quartus II will accept both statements without warning or error. However, Quartus II will produce identical circuits 
+-- for 'C' and 'D'. The "after" directive is simply ignored during synthesis becasue it is non-synthesizable. 
+--
+--    C <= A and B;
+--    D <= A and B after 100ns; 
+--
+-- Another simulation related reserved word is "postponed". "Postponed" can be used in many different places as shown below. Primarily, "postponed" instructs the VHDL simulator to not act on the VHDL statement until all signal transitions have 
+-- completed. These behaviors are not synthesizable. 
+--
+--    Concurrent_assertion_statement <=
+--               [ label : ] [ postponed ] assertion; 
+--
+--    Concurrent_procedure_call_statement <= 
+--               [ label : ] [ postponed ] procedure_call; 
+--
+--    Concurrent_signal_assignment_statement <= 
+--               [ label : ] [ postponed ] conditional_signal_assignment | 
+--               [ label : ] [ postponed ] selected_signal_assignment 
+-- 
+--    Process_statement <= 
+--               [ process label : ] [ postponed ] process [ (sensitivity_list) ] [ is ] 
+--                      process_declarative_part
+--               begin  
+--                      process_statement_part
+--               end [ postponed ] process [ process_label]; 
+--
+--
+-- 10.2. ATTRIBUTES
+-- 
+-- The VHDL defines a set of "attributes" for scalar and array data as well as signals and entities. Users may also define attributes using the following syntax: 
+--
+--    Attribute_declaration <= 
+--              attribute identifier : type_mark ; 
+--              
+--    Attribute_specification <= 
+--              attribute attribute_designator of entity_specification is expression ;
+--
+-- The usage of an attribute is to append an item name with apostrophe followed by the attribute name. For example, throughout the book we have been using "clock'event" to specify the edge triggered flip-flops. Here, "clock" is the item or signal 
+-- name, and 'event is the attribute name. According to the IEEE VHDL standard, there are many pre-defined attributes. We will divide them into four groups: for scalar types, for array types, for signals, and for entities. The "entity" in this 
+-- case refers to any design unit not necessary the top-level entity. The attributes are particularly useful when writing functions or procedures for packages. In that case, many parameters are unknown until the future users specify them at the 
+-- time of use. For example, the '+' functions in "numeric_std" is written so that addition for any word length is possible and thus attributes are used to determine type and word length during compilation time. Some attributes, particularly those 
+-- in the signal group with reference to time, were designed for VHDL simulators. 
+--
+-- 10.2.1. FOR SCALAR TYPES 
+--
+-- +----------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- |   Attributes   |  Kind      |  Result Type       | Result                                                                                       |
+-- +----------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- | T'Base         | Type       | The base type of T | Only as the prefix of another attribute: T'base'left                                         |
+-- | T'Left         | Value      | Same type as T     | The left bound of T                                                                          |
+-- | T'Right        | Value      | Same type as T     | The right bound of T                                                                         |
+-- | T'High         | Value      | Same type as T     | The upper bound of T                                                                         |
+-- | T'Low          | Value      | Same type as T     | The lower bound of T                                                                         |
+-- | T'Ascending    | Value      | Booelan            | True if T is defined with an ascending range; false otherwise                                |
+-- | T'Image(X)     | Function   | String             | The string representation of value X                                                         |
+-- | T'Value(X)     | Function   | The base type of T | The name of type T                                                                           |
+-- | T'Pos(X)       | Function   | Integer            | The position number of X                                                                     |
+-- | T'Val(X)       | Function   | The base type of T | The value whose position number is integer X                                                 |
+-- | T'Succ(X)      | Function   | The base type of T | The value whose position number is integer X + 1                                             |
+-- | T'Pred(X)      | Function   | The base type of T | The value whose position number is integer X - 1                                             |
+-- | T'Leftof(X)    | Function   | The base type of T | The value to the left of X in the range of T                                                 |
+-- | T'Rightof(X)   | Function   | The base type of T | The value to the right of X in the range of T                                                |
+-- +----------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+--
+-- 10.2.2. FOR ARRAY TYPES 
+--
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- |   Attributes       |  Kind      |  Result Type       | Result                                                                                       |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- | A'Left             | Function   | Type of index of A | Left bound of the range of A                                                                 |
+-- | A'Left(N)          | Function   | Type of index of A | Left bound of the N-th index range of A                                                      |
+-- | A'Right            | Function   | Type of index of A | Right bound of the range of A                                                                |
+-- | A'Right(N)         | Function   | Type of index of A | Right bound of the N-th index range of A                                                     |
+-- | A'High             | Function   | Type of index of A | The upper bound of the range of A                                                            |
+-- | A'High(N)          | Function   | Type of index of A | The upper bound of the N-th index range of A                                                 |
+-- | A'Low              | Function   | Type of index of A | The lower bound of the range of A                                                            |
+-- | A'Low(N)           | Function   | Type of index of A | The lower bound of the N-th index range of A                                                 |
+-- | A'Range            | Range      | Type of index of A | Range of A'Left to A'Right (ascending) or A'Left downto A'Right (descending)                 |
+-- | A'Range(X)         | Range      | Type of index of A | Range of A'Left(N) to A'Right(N) or A'Left(N) downto A'Right(N) (descending)                 |
+-- | A'Reverse_Range    | Range      | Type of index of A | Range of A'Left to A'Right (ascending) or A'Left to A'Right (descending)                     |
+-- | A'Reverse_Range(X) | Range      | Type of index of A | Range of A'Left(N) downto A'Right(N) (ascending) or A'Left(N) to A'Right(N) (descending)     |
+-- | A'Length           | Value      | Integer            | Number of values in the range of A                                                           |
+-- | A'Length(N)        | Value      | Integer            | Number of values in the N-th index range of A                                                |
+-- | A'Ascending        | Value      | Boolean            | True if A is defined with an acending range; false otherwise                                 |
+-- | A'Ascending(N)     | Value      | Boolean            | True if the N-th index in A is defined with an ascending range; false otherwise              |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+--
+-- 10.2.3. FOR SIGNALS
+--
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- |   Attributes       |  Kind      |  Result Type       | Result                                                                                       |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- | S'Delay[(T)]       | Signal     | The base of type S | The T unit of time delayed version of S (default T = 0)                                      |
+-- | S'Stable[(T)]      | Signal     | Boolean            | True if S does not have an event occur in T unit of time; false otherwise (default T = 0)    |
+-- | S'Quiet[(T)]       | Signal     | Boolean            | True if S has been quiet for T unit of time; false otherwise (default T = 0)                 |
+-- | S'Transaction      | Signal     | Bit                | The bit value toggles each simulation cycle when S is active                                 |
+-- | S'Event            | Function   | Boolean            | True if an event has occurred on S; false otherwise                                          |
+-- | S'Active           | Function   | Boolean            | True if S is active in current simulation cycle; false otherwise                             |
+-- | S'Last_Event       | Function   | Time               | The amount of time that has elapsed since last event on S                                    |
+-- | S'Last_Active      | Function   | Time               | The amount of time that has elapsed since S was last active                                  |
+-- | S'Last_Value       | Function   | The base type of S | The previous value of S                                                                      |
+-- | S'Driving          | Function   | Boolean            | True if current value of driver for S is determined by a null transaction; true otherwise    |
+-- | S'Driving_Value    | Function   | The base type of S | Current value of driver for S in the current process                                         |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+--
+-- 10.2.4. FOR ENTITIES 
+--
+-- +--------------------+------------+--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+-- |   Attributes       |  Kind      |  Result Type       | Result                                                                                                                                                                            |
+-- +--------------------+------------+--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+-- | E'Simple_Name      | Value      | String             | The simple name, character literal, or operator symbol of the named entity                                                                                                        |
+-- | E'Instance_Name    | Value      | String             | A string describing the hierarchical path starting at the root of the design hierarchy and descending to the named entity, including the name of instantiated design entities     | 
+-- | E'Path_Name        | Signal     | String             | A string describing the hierarchical path starting at the root of the design hierarchy and descending to the name entity, excluding the name of the instantiated design entities  |
+-- +--------------------+------------+--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+--
+-- 10.3. SYNTHEZIABLE STATEMENTS
+--
+--
+--
+--
+--
+--
+--
+--
+--

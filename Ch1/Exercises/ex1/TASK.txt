@@ -1,0 +1,5 @@
+- Question:
+What is th IEEE standard for analog extension to VHDL? How are the analog devices described?
+
+
+- Answer: 

@@ -1,0 +1,14 @@
+-- Problem: 
+-- Create a function with three unsigned number inputs: A, B and C, and return an unsigned number result = A * B + C.
+--
+-- Answer:
+-- 
+--  function uvals_compare (A, B , C : unsigned) return std_logic_vector is 
+--     variable res : unsigned( (A'LENGTH + B'LENGTH ) downto 0 );
+--  begin
+--     res := A * B + C;
+--     return res;
+--  end function; 
+--   
+--
+--

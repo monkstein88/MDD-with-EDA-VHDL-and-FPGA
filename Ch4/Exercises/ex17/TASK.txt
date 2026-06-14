@@ -1,0 +1,7 @@
+- Question:
+  The stopwatch design shown in section 4.3 operates on one pushbutton. Design a stopwatch that operates on two pushbuttons: KEY(3) and KEY(2). The user presses and releases KEY(3) to start the stopwatch counting. 
+  The second time the user presses KEY(3) to start the stopwatch counting. The second time the user presses KEY(3) will stop the counting and the display will remain at the time count when KEY(3) is pressed the 
+  second time. At this moment, pressing KEY(3) will not do anything. To reset the stopwatch, user presses KEY(2) to clear the display and the KEY(3) can be used to start the stopwatch again. Pressing KEY(2) at any 
+  other time should have no effect. Therefore, KEY(2) is not equivalent to the master reset or power-up reset emulated by KEY(0). Perform the steps 'a' through 'f' as in previous problems. 
+  
+- Answer: 

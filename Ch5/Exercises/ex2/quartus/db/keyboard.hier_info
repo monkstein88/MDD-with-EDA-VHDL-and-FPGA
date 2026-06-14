@@ -1,0 +1,75 @@
+|keyboard
+clock => debounce:clk_debounce.clock
+reset => done.ACLR
+reset => scan_code[0]~reg0.ACLR
+reset => scan_code[1]~reg0.ACLR
+reset => scan_code[2]~reg0.ACLR
+reset => scan_code[3]~reg0.ACLR
+reset => scan_code[4]~reg0.ACLR
+reset => scan_code[5]~reg0.ACLR
+reset => scan_code[6]~reg0.ACLR
+reset => scan_code[7]~reg0.ACLR
+reset => rxbuf[0].ACLR
+reset => rxbuf[1].ACLR
+reset => rxbuf[2].ACLR
+reset => rxbuf[3].ACLR
+reset => rxbuf[4].ACLR
+reset => rxbuf[5].ACLR
+reset => rxbuf[6].ACLR
+reset => rxbuf[7].ACLR
+reset => \receiver:index[0].PRESET
+reset => \receiver:index[1].PRESET
+reset => \receiver:index[2].PRESET
+reset => \receiver:index[3].PRESET
+reset => \receiver:index[4].PRESET
+scan_code[0] <= scan_code[0]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+scan_code[1] <= scan_code[1]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+scan_code[2] <= scan_code[2]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+scan_code[3] <= scan_code[3]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+scan_code[4] <= scan_code[4]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+scan_code[5] <= scan_code[5]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+scan_code[6] <= scan_code[6]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+scan_code[7] <= scan_code[7]~reg0.DB_MAX_OUTPUT_PORT_TYPE
+ready <= ready~reg0.DB_MAX_OUTPUT_PORT_TYPE
+ack => ready~reg0.ACLR
+ps2clk => debounce:clk_debounce.pin
+ps2data => done.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => scan_code.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => rxbuf.DATAB
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+ps2data => index.OUTPUTSELECT
+
+
+|keyboard|debounce:clk_debounce
+pin => output.DATAB
+pin => shift.DATAA
+pin => shift.DATAA
+pin => shift.DATAA
+pin => shift.DATAA
+pin => output_deb.DATAB
+pin => shift[0].DATAIN
+output <= output.DB_MAX_OUTPUT_PORT_TYPE
+clock => init_state.CLK
+clock => output_deb.CLK
+clock => shift[0].CLK
+clock => shift[1].CLK
+clock => shift[2].CLK
+clock => shift[3].CLK
+clock => shift[4].CLK
+
+

@@ -1,0 +1,17 @@
+ 6.1.2 Phase Lock Loop
+ 
+ The timing generation for the VGA synchronization signals depends on the generation of an accurate pixel clock. The table for the horizontal 
+ timing, gives calculating formula for each VGA standard. In some cases, this can be easily accomplished. For example, a 25.197 [MHz] is required 
+ for 640 x 480 @ 60 Hz. However, we also know that a 25 MHz pixel clock is acceptable. Therefore, a simple 1-bit counter is sufficient to divide 
+ the 50 MHz input clock to a 25 MHz pixel clock. However, we will use the chance to introduce the phase lock loop (PLL) available on the FPGA. 
+ Using PLL to generate the pixel clock will give us more flexibility in choosing the VGA screen resolution and refresh rate.
+ 
+ To use the built-in PLLs we need to use Altera's EDA tools to invoke them. Because the PLLs on different FPGA families are different. Altera provides
+ different "megafunction" or "IP" for them. For Cyclone II FPGA on the DE1 board, we use the "MegaWizard Plug-In Manager" under the "Tools" menu in 
+ the Quartus II environmet. Note that support for Cyclone II PGA stops after Quartus 13.0 The "MegaWizard Plug-In Manager" allows users to create 
+ a new, edit or copy existing megafunctions. For Cyclone II FPGA, we use the "ALTPLL" found under "I/O" in the "Installed Plug-Ins". Once we select 
+ the output file type as "VHDL" and a file name,  "MegaWizard Plug -In Manager " will give pages of parameter selections to go through. For the 
+ following example, we change the "Input Clock Speed" to 50 MHz (default is 100 MHz) , create an "areset" input but no "locked" output.
+ 
+ For Cyclone V, the PLL is no longer a "megafunction", but rather a "MegaCore" or an IP core.
+ 

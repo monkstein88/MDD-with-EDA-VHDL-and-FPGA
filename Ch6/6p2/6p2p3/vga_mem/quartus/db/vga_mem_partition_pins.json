@@ -1,0 +1,213 @@
+{
+	"partitions" : [
+		{
+			"name" : "Top",
+			"pins" : [
+				{
+					"name" : "MEM_OUT[0]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_OUT[1]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_OUT[2]",
+					"strict" : false
+				},
+				{
+					"name" : "VGA_HS",
+					"strict" : false
+				},
+				{
+					"name" : "VGA_VS",
+					"strict" : false
+				},
+				{
+					"name" : "BLANK",
+					"strict" : false
+				},
+				{
+					"name" : "R[0]",
+					"strict" : false
+				},
+				{
+					"name" : "R[1]",
+					"strict" : false
+				},
+				{
+					"name" : "R[2]",
+					"strict" : false
+				},
+				{
+					"name" : "R[3]",
+					"strict" : false
+				},
+				{
+					"name" : "R[4]",
+					"strict" : false
+				},
+				{
+					"name" : "R[5]",
+					"strict" : false
+				},
+				{
+					"name" : "R[6]",
+					"strict" : false
+				},
+				{
+					"name" : "R[7]",
+					"strict" : false
+				},
+				{
+					"name" : "G[0]",
+					"strict" : false
+				},
+				{
+					"name" : "G[1]",
+					"strict" : false
+				},
+				{
+					"name" : "G[2]",
+					"strict" : false
+				},
+				{
+					"name" : "G[3]",
+					"strict" : false
+				},
+				{
+					"name" : "G[4]",
+					"strict" : false
+				},
+				{
+					"name" : "G[5]",
+					"strict" : false
+				},
+				{
+					"name" : "G[6]",
+					"strict" : false
+				},
+				{
+					"name" : "G[7]",
+					"strict" : false
+				},
+				{
+					"name" : "B[0]",
+					"strict" : false
+				},
+				{
+					"name" : "B[1]",
+					"strict" : false
+				},
+				{
+					"name" : "B[2]",
+					"strict" : false
+				},
+				{
+					"name" : "B[3]",
+					"strict" : false
+				},
+				{
+					"name" : "B[4]",
+					"strict" : false
+				},
+				{
+					"name" : "B[5]",
+					"strict" : false
+				},
+				{
+					"name" : "B[6]",
+					"strict" : false
+				},
+				{
+					"name" : "B[7]",
+					"strict" : false
+				},
+				{
+					"name" : "CLOCK_50M",
+					"strict" : false
+				},
+				{
+					"name" : "RESET",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_WR",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[13]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[14]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_IN[0]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[0]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[1]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[2]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[3]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[4]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[5]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[6]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[7]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[8]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[9]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[10]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[11]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_ADDR[12]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_IN[1]",
+					"strict" : false
+				},
+				{
+					"name" : "MEM_IN[2]",
+					"strict" : false
+				}
+			]
+		}
+	]
+}

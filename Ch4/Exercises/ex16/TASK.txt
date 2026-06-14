@@ -1,0 +1,7 @@
+- Question:
+  With the modified BCD countdown counter from problem 15, we may change the stopwatch design to a timer design. During initialization, the display showing the pre-define constants. When the user presses KEY(3), 
+  the timer should begin the countdown. When user release KEY(3) the countdown will stop and the remaining time will stay on the display. The user will need to press KEY(3) for the second time to reset the display 
+  and force the count to go back to the initial pre-define constants. If, however, the time count reaches 0 before the user release KEY(3), LEDR(0) will be turned ON, indicating time out. The LEDR(0) should be 
+  turned off when the timer is reset. Perform the steps 'a' through 'f' as in previous problems. 
+  
+- Answer: 

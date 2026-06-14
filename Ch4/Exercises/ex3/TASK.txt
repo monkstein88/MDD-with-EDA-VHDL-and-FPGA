@@ -1,0 +1,12 @@
+- Question:
+  Design a FSM with four states that contols the ON/OFF of LEDR(0) through SW(0). To turn on LEDR(0), the user must switch SW(0) OFF (SW(0) = '0') then ON (SW(0) = '1') then OFF then ON. In other words, turn the switch on 
+  twice to turn on the light. When after LEDR(0) = '1' or on, to turn off LEDR(0), the user simply turns the switch OFF. 
+  
+     a. Draw a state diagram fo the design. 
+     b. Draw a flowchart of the design. 
+     c. Write complete VHDL codes. 
+     d. Compile the design and program the DE board to verify the design.
+     e. Check the compilation report for hardware usages, i.e. "Total logic elemtns" and "Total registers". 
+     f. Use "State Machine Viewer" to compare the state diagram created by Quartus II with the original design. 
+  
+- Answer: 

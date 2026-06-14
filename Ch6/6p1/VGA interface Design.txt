@@ -1,0 +1,4 @@
+This section introduces the design of the VGA interface. First, the basic timing circuit is designed to produce the correct horizontal and vertical synchronization signals as the VGA 
+standard requires. Next, we will see how to utilize the built-in PLL to generate the pixel clock with the appropriate frequency for the correct timing signals. Then, we will construct 
+a test circuit to verify the design. The video monitor usually will report the current screen resolution and the refresh rate when entering its "menu". This can be used to verify the 
+correctness of the timing of horizontal and vertical signals. For the color depth, we will output the RGB signals to the video monitor screen and verify that visually. 

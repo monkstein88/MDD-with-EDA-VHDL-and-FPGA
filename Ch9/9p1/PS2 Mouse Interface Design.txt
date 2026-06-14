@@ -1,0 +1,118 @@
+-- ADVANCED DIGITAL DESIGN EXAMPLES --
+--
+-- This chapter will introduce several advanced design examples such as PS/2 mouse interface, video interface with external SRAM, hardware mouse pointer/cursor support, fixed-point arithmetic circuits, and 
+-- floating-point arithmetic circuits. These designs will be presented as part of a digital system that draws fractal images from the Mandelbrot set. The PS/2 mouse will be used as a pointing device and its 
+-- buttons for zoom in and zoom out functions. The external SRAM on DE1 and DE2-115 boards are used as the video memory to provide an 8-bit color depth with the full VGA 640 x 480 resolutio for displaying 
+-- the fractal images. DE1-SoC does not have SRAM on FPGA side, but its internal memory size is sufficient to support the color depth and resolution requirements. The VGA interface will also support a 
+-- hardware mouse pointer/cursor so that the PS/2 mouse can be a true pointing device. The calculations of Mandelbrot set will be carried out first with fixed-point arithemetic on complex numbers. Next, 
+-- Altera's double precision floating-point arithmetic circuits are introduced to privide much needed calculation precision and hence the fractal image resolution. The figure below shows the functional block 
+-- diagram of this Mandelbrot digital system.
+--
+--                                                                                            +----------------------+ 
+--                +-------------------------------------------------------------------------->|   VGA interface      |----------------> VGA_PCLK
+--                |                                                                           |     with SRAM        |----------------> VGA_HS
+--                |  +----------------------------------------------------------------------->|        and           |----------------> VGA_VS 
+--                |  |   +---------------------------------------+                            |      hardware        |----------------> VGA_BLANK
+--  CLOCK_50M >---*--+-->| FSM                                   |   10                       |    mouse cursor      |     8
+--                |  |   | Mandelbrot                           X|---/-->|           mem_addr |                      |-----/----------> VGA_R
+--    RESET_N >---+--*-->|                                       |   9   |------/------------>|                      |     8
+--                |  |   |                                      Y|---/-->|     19             |                      |-----/----------> VGA_G
+--                |  |   |                                       |           8         mem_in |                      |     8
+--                |  |   |                                 mem_in|-----------/--------------->|                      |-----/----------> VGA_B
+--                |  |   |                                       |                     mem_wr |                      |
+--                |  |   |                                 mem_wr|--------------------------->|    (VGA_SRAM.vhd)    |
+--                |  |   +---------------------------------------+                            |                      |-----/----------> SRAM_ADDR
+--                |  |      ^    ^      |            ^    ^                                   |                      |    18
+--                |  |      |    |      |            |    |                                   |                      |--------/-------> SRAM_DQ
+--                |  |      |zin |zout  |ack         |    |                     10    mouse_x |                      |       16
+--                |  |      |    |      v            *----+---------------------/------------>|                      |----------------> SRAM_WE_N
+--                |  |   +----------------+          |    |                                   |                      |----------------> SRAM_UB_N
+--                |  |   | FSM            |          |    |                     10    mouse_y |                      |----------------> SRAM_LB_N
+--                |  *-->| Mouse          |          |    *---------------------/------------>|                      |----------------> SRAM_OE_N
+--                |  |   | zoom           |          |    |                                   |                      |----------------> SRAM_CE_N
+--                *--+-->|                |          |    |                                   +----------------------+
+--                |  |   |                |          |    |
+--                |  |   |                |          |    |
+--                |  |   |                |          |    |
+--                |  |   |                |          |    |                            
+--                |  |   +----------------+          |    |                         |\                        +--------------+
+--                |  |      ^          ^             |    |                         | \              +------->| sevenseg_mod |----> HEX0
+--                |  |      |          |             |    |                         |  \             |        +--------------+
+--                |  |      |lb        |rb           |    |       X"B154" --------->|   |            |        +--------------+
+--                |  |      |          |             |    |                         | M |   disp     +------->| sevenseg_mod |----> HEX1
+--                |  |      |          |             |    |                         | U |----/------>|        +--------------+ 
+--                |  |      |          |             |    |                         | X |    16      |        +--------------+
+--                |  |      |          |             |    |       X"D0AE" --------->|   |            +------->| sevenseg_mod |----> HEX2
+--                |  |   +-----------------+ mouse_x |    |                         |  /             |        +--------------+ 
+--                |  |   | left_    right_ |---/-----+    |                         | /^             |        +--------------+
+--                |  +---| button   button |  10          |                         |/ |             +------->| sevenseg_mod |----> HEX3
+--                |      |                 |      mouse_y |                            |                      +--------------+ 
+--                +------|   PS/2 Mouse    |----/---------+                            |
+--                       |   Interface     |   10                                      |
+--    PS2_CLK   >--------|                 |                done                       |
+--                       |                 |-------------------------------------------+
+--    PS2_DATA  >--------| (ps2mouse.vhd)  |                         
+--                       +---------------- +
+--                         
+--                                                Functional Block Diagram of the Mandelbrot system
+--
+-- 9.1. PS/2 Mouse Interface Design
+--
+-- Mouse device is mostly used as a pointing device that allows users to directly interact with objects on the video sceen. Therefore, mouse device is almost always tied to the graphic video. Compare 
+-- to the keyboard, the mouse device simply gives X-Y movements with some button activities. Keyboard and mouse are usually used together because they complement each other in their functions. Over the 
+-- years, mouse devices have been interfaced using PS/2, RS-232 and now commonly with USB. As USB mouse devices are more common now, we may need a USB to PS/2 adapter to use them on the DE1, DE1-SoC, 
+-- DE1-SoC, DE10-Standard, DE2-115 boards. The PS/2 mouse will use the PS/2 port on the DE boards. The PS/2 port on the DE10-Standard support two PS/2 devices being connected at the same time.
+--
+-- The figure below shows the functional block diagram of the PS/2 mouse interface design. In this case, a two-way communication with the mouse device is necessary and so "PS2_CLK" and "PS_DAT" are 
+-- considered bidirectional signal lines in this design. The tri-statebuffers to establish the interface to the bidirectional lines are designed similar to those for I2C ports in Chapter 8. Unlike in the 
+-- case of the keyboard interface, this mouse interface requires a FSM to go through the complex initialization process so the mouse is configured properly for normal operations. This is because, unlike 
+-- the keyboard a mouse device will not send any mouse movement data by default and must be configured to do so. Also, the mouse movement data is sent in a 3-byte packet that requires re-packing, as we 
+-- will see later. Hence, the design decision is to add one more step to the FSM "mouse_controller" such that it will maintain the current mouse position and update it with the received movement data. 
+-- The result is that the mouse interface will output the "mouse_x" and "mouse_y" for the current mouse position on screen. There is no need for handshaking as "mouse_x" and "mouse_y" are always current. 
+-- The "left_button" and "right_button" outputs are updated similarly.
+--
+--                                                                +-------------+                  +-------------------+
+--                                                                |             |            txbuf |                   |
+--                                               ps2datb          |   PS/2      |<-------/---------|                   |
+--                                     +--------------------------|             |        8         |                   |                           Mouse_x
+--                                     |                          | transmitter | tdone            |                   |--------------------------> 
+--                                     |                          |             |----------------->|                   |
+--                                     v /|             ps2clkd   |             |                  |                   |                           Mouse_y
+--                                     o/ |                +----->|             |               RT |                   |-------------------------->
+--                                     /  |                |      |             |<------*----------|       FSM         |
+--   PS2_DAT <------->*<--------------<   |------ '0'      |      +-------------+       |          |                   |                           Left_button
+--                    |                \  |                |                            |          |                   |-------------------------->
+--                    |                 \ |                |                            |          |       Mouse       |
+--                    |              |\  \|                |      +-------------+       |          |      controll     |                           Right_button
+--                    |              | \                   |      |             |       |          |                   |-------------------------->
+--                    |              |  \      ps2_dat     |      |    PS/2     |       |          |                   |
+--                    +------------->|   >-----------------+----->|             |<------+          |                   |
+--                                   |  /                  |      |   receiver  |                  |                   |
+--                                   | /                   |      |             |                  |                   |
+--                                   |/                    |      |             | rxbuf  8         |                   |
+--                                                         |      |             |--------/-------->|                   |        
+--                                   |\                    |      |             |                  |                   |        
+--                                   | \                   |      |             |                  |                   |        
+--                                   |  \    +--------+    |      |             | rdone            |                   |<-------+
+--   PS2_CLK <------->*<-------------|   >---|debounce|----*----->|             |----------------->|                   |        |
+--                    |              |  /    +--------+           |             |                  |                   |        |
+--                    |              | /                          |             |                  +-------------------+        |
+--                    |              |/  /|                       +-------------+                                               |
+--                    |                 / |                                                                                     |
+--                    |                /  |                                                                                     |
+--                    +---------------<   |------ '0'                                                                           |
+--                                     \  |                                                                                     |
+--                                     o\ |                                                                                     |
+--                                     ^ \|                                                                                     |
+--                                     |                                                                                        |
+--                                     |                                          ps2clkb                                       |
+--                                     +----------------------------------------------------------------------------------------+
+--
+--
+--         Functional Block Diagram of the PS/2 mouse interface design with a PS/2 transmitter and a PS/2 receiver. The PS/2 signals: PS2_CLK and PS2_DAT are bidirectional. 
+--
+-- 
+--
+--
+--
+--

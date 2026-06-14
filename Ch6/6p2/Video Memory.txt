@@ -1,0 +1,8 @@
+6.2 Video Memory
+
+In previous screen test examples, we contol only one animated object on screen by keeping "mx" and "my" in registers or in the form of counters. 
+This approach is impractical when we deal wit many objects on screen. The typical approach of video system design is to use a video RAM. Video 
+RAM is a memory whose storage space is mapped onto the screen. Thereby transforms the problem of keeping track of "hcount" and "vcount" to the 
+design problem of dealing with video memory read/write operations. Here, we will introduce FGPA's built-in memory blocks and show how to incorporate 
+them in the digital designs. We will also address the memory read and write timing issues. 
+

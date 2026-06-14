@@ -1,0 +1,7 @@
+ Question/Problem: 
+  The "Slow Clock Generator" in section 5.4.2 uses a two-layer counter structure: the first layer counter is used to first slow down the 50 MHz input clock to 25 Hz; the second layer counter is then run on this 25 Hz frequency 
+  and uses the SW(3 downto 0) to contol the actual frequency to output "slow_clock". Is it possible to design a similar circuit with only one layer of counter? The Modified design does not require to produce the exact frequency 
+  selection, but the output frequency should be in the range of 0.1 Hz to 20 Hz. 
+  
+ Solution/Answer:
+ 

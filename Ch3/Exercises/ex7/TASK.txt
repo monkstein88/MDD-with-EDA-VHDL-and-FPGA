@@ -1,0 +1,5 @@
+- Question:
+ Using the '+' function from the "numeric_std" package will produce an adder with no carry input. How to create a VHDL description for a 4-bit adder that has a carry input using the '+' function? 
+	  
+	   
+- Answer: 

@@ -1,0 +1,47 @@
+-- Problem: 
+-- With the same DFF component, use the "generate" statement to construct a 32-bit shift register 
+-- 
+--
+-- Answer:
+--
+-- LIBRARY IEEE;
+--    Use IEEE.std_logic_1164.all; 
+-- 
+-- ENTITY SHIFT_REG_32BIT IS 
+--    Port( BIT_I  : IN  STD_LOGIC;
+--          CLOCK  : IN  STD_LOGIC;
+--          WREN   : IN  STD_LOGIC;
+--          BIT_O  : OUT STD_LOGIC;
+--          RESULT : OUT STD_LOGIC_VECTOR(31 downto 0));
+-- 
+-- END ENTITY;
+-- 
+-- ARCHITECTURE RTL OF SHIFT_REG_32BIT IS 
+--     signal D   : std_logic_vector(31 downto 0);
+--     signal Q   : std_logic_vector(31 downto 0); 
+-- BEGIN 
+--    shift_regs_inst : FOR i IN 0 TO 31 GENERATE 
+--    BEGIN
+--       entity work.DFF port map(D => D(i) , Clk => CLOCK , EN => WREN, Q => Q(i) ); 
+--    END GENERATE;
+--    shift_regs_wire : FOR i IN 0 TO 30 GENERATE 
+--    BEGIN
+--       D(i+1) <= Q(i);   
+--    END GENERATE;
+--    D(0) <= BIT_I;
+--    BIT_O <= Q(31);
+--
+-- END ARCHITECTURE;
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+--
+--
+--
+--

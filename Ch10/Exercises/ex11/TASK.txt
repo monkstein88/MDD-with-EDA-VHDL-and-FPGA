@@ -1,0 +1,42 @@
+-- Problem: 
+-- Use the "loop" statement to produce a 32-bit data register as in Problem 10. 
+-- 
+--
+-- Answer:
+--
+-- LIBRARY IEEE;
+--    Use IEEE.std_logic_1164.all; 
+-- 
+-- ENTITY DATA_REG_32BIT IS 
+--    Port( DATA  : IN  STD_LOGIC_VECTOR(31 downto 0);
+--          CLOCK : IN  STD_LOGIC;
+--          WREN  : IN  STD_LOGIC;
+--          Q     : OUT STD_LOGIC_VECTOR(31 downto 0));
+-- 
+-- END ENTITY;
+-- 
+-- ARCHITECTURE RTL OF DATA_REG_32BIT IS 
+-- -- 
+-- BEGIN 
+--    DATA_REG : Process(DATA,WREN,CLOCK) Is
+--    ---
+--    Begin
+--       For i In 0 To (DATA'LENGTH-1) Loop 
+--          entity work.DFF port map(D => DATA(i), Clk => CLOCK, EN => WREN, Q => Q(i) ) ; 
+--       End Loop'
+--    End Process;
+--
+-- END ARCHITECTURE;
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+--
+--
+--
+--

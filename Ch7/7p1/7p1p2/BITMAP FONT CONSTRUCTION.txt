@@ -1,0 +1,675 @@
+-- TEXT VIDEO
+--
+-- This chapter introduces the design of a video interface with hardware bitmap fonts. Instead of dealing with one pixel on screen at a time, we will be dealing with predefined 
+-- characters, symbols, sprites or objects. The primary application is of course for the text video. In typical software methods, fonts are stored in files and are constructed 
+-- onto screen one pixel at a time when when displaying a character. Many embedded systems were designed with direct hardware support similar to the method to be presented here. 
+-- The idea is to have the bitmap fonts stored in a ROM. We may also refer to it as a lookup table or a font table. The ROM holding the bitmap fonts is embedded in the video 
+-- interface circuit such that the hardware will provide the appropriate pixel RGB signals at the correct time. The disadvantage of this hardware technique is that the 
+-- selection of fonts is often limited. In fact, the design examples in this chapter will have only one set of fonts.
+--
+-- 7.1 VGA Interface with Hardware Font Table
+--
+-- 7.1.1. HARDWARE ORGANIZATION
+--
+-- The functional block diagram shown below gives the video interface circuit with a font table. At the first glance, this design is essentially an extension of previous figures
+-- from Chapter 6 (VRAM) with the font table ROM added. However, the major difference here is that the Video RAM is not storing color information but the 7-bit ASCII codes. Each
+-- ASCII code corresponds to a pre-stored font in the font table. A total of 128 character fonts are supported.
+--
+--
+--                             +--------------------------------------------------------------------------------------------------------------------> VGA_PCLK
+--                             |                                                                             
+--                             |     (VGA_driver : process)                        +----+                       +----+        +----+
+--             (vga_pll.qip)   |       +------------+  hs1                         | /\ |    hs2                | /\ |  hs3   | /\ |                      
+--                 +------+    |       |            |----------------------------->|/__\|---------------------->|/__\|------->|/__\|-----------------> VGA_HS       
+--   CLOCK -*----->|      |    |pclock |            |                              +----+                       +----+        +----+
+--          |      | PLL  |----*------>|   Timing   |                              +----+                       +----+        +----+
+--   RESET -+--*-->|      |    |       |  Circuit   |  vs1                         | /\ |    vs2                | /\ |  vs3   | /\ |
+--          |  |   +------+    |       |            |----------------------------->|/__\|---------------------->|/__\|------->|/__\|-----------------> VGA_VS
+--          |  |               |       |            |                              +----+                       +----+        +----+
+--          |  +---------------+------>|            |                              +----+                       +----+     
+--          |                  |       |            |  b1                          | /\ |    b2                 | /\ |
+--          |                  |       |            |----------------------------->|/__\|---------------------->|/__\|-------------------------------> VGA_BLANK
+--          |                  |       |            |                              +----+                       +----+
+--  		|                  |       |            |                                      +----+ FX1           +----+                3
+--  		|                  |       |            | X   10          X(2:0)   3           | /\ |-------/------>| /\ |----------------/----------------+
+--  		|                  |       |      hcount|------/------*------------/---------->|/__\|       3       |/__\| FX2                             |
+--  		|                  |       |            |             |                        +----+               +----+                                 |
+--  		|                  |       |            | Y    9      |   Y(2:0)   3           +----+                              +-----------+           |
+--  		|                  |       |      vcount|------/--*---+------------/---------->| /\ |------------+                 |           |           |
+--  		|                  |       |            |         |   |                        |/__\|            | FY              |    Font   |           |
+--  		|                  |       +------------+   +-----+---+                        +----+            |                 |   Table   |        |\ | 
+--  		|                  |                        |     |                                              |      pclock     |           |        | \v 
+--          |                  +------------------------+-----+----------------------------------------------+---------------->|clock      |        |  \            
+--          |                  |                        |     | Y(8:3)                                       |                 |           | font   | M |          
+--          |                  |                        |     /6                   +---------------------+   |                 |           |---/--->| U |------> VGA_R, VGA_G, VGA_B
+--          |                  |                 X(9:3) |     |                    |      Video RAM      |   |  3              |           |   8    | X |
+--          |                  |                       7/     +------->|    13     |                     |   +--/---->|  10    |           |        |  /
+--          |                  |                        |              |-----/---->| address_a           |            |---/--->|address    |        | /
+--          |                  |                        +------------->|           |                     |     char   |        |           |        |/
+--          |                  |                                           "-"---->| data_a          q_a |------/---->|        |           |
+--          |                  |                                           '0'---->| wren_a              |      7              +-----------+
+--          +------+           +-------------------------------------------------->| clock_a             |          
+--                 |                   13                                          |                     |          
+--   MEM_ADDR -----+-------------------/------------------------------------------>| address_b           |          
+--                 |                                                               |                     |
+--    MEM_IN ------+-------------------/------------------------------------------>| data_b          q_b |---+
+--                 |                   7                                           |                     |   |
+--    MEM_WR ------+-------------------------------------------------------------->| wren_b              |   |
+--                 |                                                               |                     |   |
+--                 +-------------------------------------------------------------->| clock_b             |   |
+--                                                                                 +---------------------+   |          
+--                                                                                     (vga_vram.qip)        |
+--                                     7                                                                     |
+--   MEM_OUT <-------------------------/---------------------------------------------------------------------+
+--                                                                      
+--                                   Functional block diagram of the VGA interface ("VGA_font") with a built-in bitmap font table
+--
+--                    TX=0                   TX=1                      TX=2                 TX=3
+--         X= 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F 10 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--       Y=0|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         1|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         2|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--  TY=0   3|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         4|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         6|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         7|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+
+--         8|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         9|  |  |  |  |  |  |  |  I  |  |  | X| X|  |  |  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         A|  |  |  |  |  |  |  |  I  |  | X|  |  | X|  |  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         B|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--   TY=1   +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         C|  |  |  |  |  |  |  |  I  | X| X| X| X| X| X|  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         D|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         E|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         F|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+
+--        10|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--        11|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--          |  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--
+--                               Displaying the 8 x 8 character fonts on the VGA screen
+--
+--
+-- The design example shown here works on VGA (640 x 480 @ 60 Hz). The fonts are 8 x 8 bitmap fonts, one for each character. The fixed-size bitmap fonts are hardwired so it will 
+-- always start at a location whose coordinate "X" and "Y" are both divisible by 8. The figure above, shows the letter 'A' and 'B' on the screen. Character "B" is located at 
+-- "TX" = 2 and "TY" = 1, where "TX" and "TY" are the screen coordinate for the text. As shown in the figure, letter "B" is constructed from 64 pixels aranged in eight rows ("Y"= 
+-- x"8" to x"F"); each row with eight pixels ("X" = x"10" to x"17"). Mathematically, TX = X/8 and TY = Y/8.  In digital designs, X is a 10-bit number for its range of 0 to 
+-- 639 and Y is a 9-bit number for up to 479; then TX = X(9 downto 3) and TY = Y(8 downto 3). In the first figure, "address_a" of the Video RAM is a 13-bit address formed by: 
+--
+--   Y(8 downto 3) & X(9 downto 3);
+--
+-- The last three bits of "Y" represents the row number of a character as shown in the second figure above. After one cycle delay, we call these three bits: "FY" in the first figure.
+-- As explained in Chapter 6, this one cycle delay is to syncrhonize "FY" with "char" because the Video RAM is a "RAM: 2-PORT" with mandatory input registers but no output register.
+-- Video RAM's data output "char" are 7-bit ASCII codes. Due to the arrangement of pixel data in the font table, the memory address to the font table is formed by:
+--
+--   char & FY; 
+--
+-- The last three bits of "X" represent the location of individual pixel in each row of the font, as shown in the second figure. After two cycles of delays, we call these three bits:
+-- "FX2". From the first figure, we see that "FX1" is syncrhonized with "char" and "FY". The font table will bring another one cycle delay before it produces its 8-bit output "font".
+-- "FX2" will synchronize with "font". The multiplexer is 8-to-1 multiplexer to output "Font" one bit at a time according to "FX2". Remember that "FX2" is a 2-cycle delayed version of 
+-- "X(2 downto 0)". This is consistent with that shown in second figure. The numbering scheme of "X" is from left to right,this is in reverse of what we usually number the bits in a 
+-- "std_logic_vector". Therefore, "font" is defined as "std_logic_vector(0 to 7)", so the following VHDL description accurately describes the 8-to-1 multiplexer. 
+--
+--   VGA_R <= (others => font(to_integer(unsigned(FX2))));
+--
+-- Finally, the synchronization signals: "VGA_HS" and "VGA_VS" are delayed for three cycles and "blank" is delayed for two cycles, because this design has one more layer of memory 
+-- compared to that in the last chapter (Chapter 6).
+--
+-- 7.1.2 BITMAP FONT CONSTRUCTION
+--
+-- The table below shows the 128 characters pre-defined in the font table. The first columnf of 32 codes in the original ASCII was dedicated to contorls not characters, as we will see 
+-- later. Therefore, we use them to define some Greek letters and special icons. As digital system designers, we have the freedom to slightly modify the meaning of even the standard codes 
+-- as long as the modifications did not intrude unpon the standard. 
+--
+--    Hex    Char   Hex     Char     Hex       Char    Hex       Char
+--    0x00    α     0x20   (space)   0x40      @       0x60      ` 
+--    0x01    β     0x21    !        0x41      A       0x61      a 
+--    0x02    γ     0x22    "        0x42      B       0x62      b 
+--    0x03    δ     0x23    #        0x43      C       0x63      c 
+--    0x04    ε     0x24    $        0x44      D       0x64      d 
+--    0x05    ζ     0x25    %        0x45      E       0x65      e 
+--    0x06    η     0x26    &        0x46      F       0x66      f 
+--    0x07    θ     0x27    '        0x47      G       0x67      g 
+--    0x08    ι     0x28    (        0x48      H       0x68      h 
+--    0x09    κ     0x29    )        0x49      I       0x69      i 
+--    0x0A    λ     0x2A    *        0x4A      J       0x6A      j 
+--    0x0B    μ     0x2B    +        0x4B      K       0x6B      k 
+--    0x0C    ν     0x2C    ,        0x4C      L       0x6C      l 
+--    0x0D    ξ     0x2D    -        0x4D      M       0x6D      m 
+--    0x0E    ο     0x2E    .        0x4E      N       0x6E      n 
+--    0x0F    π     0x2F    /        0x4F      O       0x6F      o 
+--    0x10    ρ     0x30    0        0x50      P       0x70      p 
+--    0x11    σ     0x31    1        0x51      Q       0x71      q 
+--    0x12    τ     0x32    2        0x52      R       0x72      r 
+--    0x13    υ     0x33    3        0x53      S       0x73      s 
+--    0x14    φ     0x34    4        0x54      T       0x74      t 
+--    0x15    χ     0x35    5        0x55      U       0x75      u 
+--    0x16    ψ     0x36    6        0x56      V       0x76      v 
+--    0x17    ω     0x37    7        0x57      W       0x77      w 
+--    0x18    ○     0x38    8        0x58      X       0x78      x 
+--    0x19    ♥     0x39    9        0x59      Y       0x79      y 
+--    0x1A    ☺     0x3A    :        0x5A      Z       0x7A      z 
+--    0x1B    ☹    0x3B	;        0x5B      [       0x7B      { 
+--    0x1C    ↓     0x3C    <        0x5C      \       0x7C      | 
+--    0x1D    ↑     0x3D    =        0x5D      ]       0x7D      } 
+--    0x1E    →     0x3E    >        0x5E      ^       0x7E      ~ 
+--    0x1F    ←     0x3F    ?        0x5F      _       0x7F      █  
+--       Table: The contents of "ascii_char_rom.mif", it adheres mostly to the ASCII code standard.
+--
+-- We saw the bitmap examples of charcters: "A" and "B" in the second figure above. Each 8 x 8 font is stored in the font table ROM as eight words and each word is 8-bit wide. Therefore, for 
+-- characters "A", the first word is "00000000", followed by "00011000". In this design, one pixel is represented by one bit and hence monochrome or single color. The ASCII code for "A" is 
+-- x"41" or "1000001". The first row of "A" can be found in the font table at address "1000001000", where the first seven bits of the memory address is the ASCII code for "A" and the last three
+-- bits "000" means the first row of the font. Obviously, the second row of "A" is at font table address: "1000001001" and so on. To make the address more readable, we may express the address 
+-- in Octal such that thefirst row of "A" is in adress O"1010", second row is in address O"1011", ..., and the last row is in address O"1017". The memory initialization file: "ascii_char_rom.mif" 
+-- looks like:
+--
+--  WIDTH=8;
+--  DEPTH=1024;
+--  ADDRESS_RADIX=OCT;
+--  DATA_RADIX=BIN;
+--
+--  CONTENT BEGIN
+--  ...
+--
+--                   %%%%%%%%%%
+--  1010: 00000000 ; %        %
+--  1011: 00011000 ; %   **   %
+--  1012: 00100100 ; %  *  *  %
+--  1013: 01000010 ; % *    * %
+--  1014: 01111110 ; % ****** %
+--  1015: 01000010 ; % *    * %
+--  1016: 01000010 ; % *    * %
+--  1017: 00000000 ; %        %
+--                   %%%%%%%%%%
+--                   %%%%%%%%%%
+--  1010: 00000000 ; %        %
+--  1011: 01111100 ; % *****  %
+--  1012: 01000010 ; % *    * %
+--  1013: 01111100 ; % *****  %
+--  1014: 01000010 ; % *    * %
+--  1015: 01000010 ; % *    * %
+--  1016: 01111100 ; % *****  %
+--  1017: 00000000 ; %        %
+--                   %%%%%%%%%%
+--
+
+
+  ASCII Code	Char	Description
+128	Ç	Latin Capital Letter C With Cedilla
+129	ü	Latin Small Letter U With Diaeresis
+130	é	Latin Small Letter E With Acute
+131	â	Latin Small Letter A With Circumflex
+132	ä	Latin Small Letter A With Diaeresis
+133	à	Latin Small Letter A With Grave
+134	å	Latin Small Letter A With Ring Above
+135	ç	Latin Small Letter C With Cedilla
+136	ê	Latin Small Letter E With Circumflex
+137	ë	Latin Small Letter E With Diaeresis
+138	è	Latin Small Letter E With Grave
+139	ï	Latin Small Letter I With Diaeresis
+140	î	Latin Small Letter I With Circumflex
+141	ì	Latin Small Letter I With Grave
+142	Ä	Latin Capital Letter A With Diaeresis
+143	Å	Latin Capital Letter A With Ring Above
+144	É	Latin Capital Letter E With Acute
+145	§	Latin Small Letter Ae
+146	Æ	Latin Capital Letter Ae
+147	ô	Latin Small Letter O With Circumflex
+148	ö	Latin Small Letter O With Diaeresis
+149	ò	Latin Small Letter O With Grave
+150	û	Latin Small Letter U With Circumflex
+151	ù	Latin Small Letter U With Grave
+152	ÿ	Latin Small Letter Y With Diaeresis
+153	Ö	Latin Capital Letter O With Diaeresis
+154	Ü	Latin Capital Letter U With Diaeresis
+155	¢	Cent Sign
+156	£	Pound Sign, Pound Sterling, Irish Punt, Lira Sign
+157	¥	Yen Sign, Yuan Sign
+158	₧	Peseta Sign
+159	ƒ	Latin Small Letter F With Hook, Florin Currency Symbol, Function Symbol
+160	á	Latin Small Letter A With Acute
+161	í	Latin Small Letter I With Acute
+162	ó	Latin Small Letter O With Acute
+163	ú	Latin Small Letter U With Acute
+164	ñ	Latin Small Letter N With Tilde, Small Letter Enye
+165	Ñ	Latin Capital Letter N With Tilde, Capital Letter Enye
+166	ª	Feminine Ordinal Indicator
+167	º	Masculine Ordinal Indicator
+168	¿	Inverted Question Mark, Turned Question Mark
+169	⌐	Reversed Not Sign, Beginning Of Line
+170	¬	Not Sign, Angled Dash
+171	½	Vulgar Fraction One Half
+172	¼	Vulgar Fraction One Quarter
+173	¡	Inverted Exclamation Mark
+174	«	Left-Pointing Double Angle Quotation Mark, Left Guillemet, Chevrons
+175	»	Right-Pointing Double Angle Quotation Mark, Right Guillemet
+176	░	Light Shade
+177	▒	Medium Shade, Speckles Fill, Dotted Fill
+178	▓	Dark Shade
+179	│	Box Drawings Light Vertical
+180	┤	Box Drawings Light Vertical And Left
+181	╡	Box Drawings Vertical Single And Left Double
+182	╢	Box Drawings Vertical Double And Left Single
+183	╖	Box Drawings Down Double And Left Single
+184	╕	Box Drawings Down Single And Left Double
+185	╣	Box Drawings Double Vertical And Left
+186	║	Box Drawings Double Vertical
+187	╗	Box Drawings Double Down And Left
+188	╝	Box Drawings Double Up And Left
+189	╜	Box Drawings Up Double And Left Single
+190	╛	Box Drawings Up Single And Left Double
+191	┐	Box Drawings Light Down And Left
+192	└	Box Drawings Light Up And Right
+193	┴	Box Drawings Light Up And Horizontal
+194	├	Box Drawings Light Down And Horizontal
+195	├	Box Drawings Light Vertical And Right
+196	─	Box Drawings Light Horizontal
+197	┼	Box Drawings Light Vertical And Horizontal
+198	╞	Box Drawings Vertical Single And Right Double
+199	╟	Box Drawings Vertical Double And Right Single
+200	╚	Box Drawings Double Up And Right
+201	╔	Box Drawings Double Down And Right
+202	╩	Box Drawings Double Up And Horizontal
+203	╦	Box Drawings Double Down And Horizontal
+204	╠	Box Drawings Double Vertical And Right
+205	═	Box Drawings Double Horizontal
+206	╬	Box Drawings Double Vertical And Horizontal
+207	╧	Box Drawings Up Single And Horizontal Double
+208	╨	Box Drawings Up Double And Horizontal Single
+209	╤	Box Drawings Down Single And Horizontal Double
+210	╥	Box Drawings Down Double And Horizontal Single
+211	╙	Box Drawings Up Double And Right Single
+212	╘	Box Drawings Up Single And Right Double
+213	╒	Box Drawings Down Single And Right Double
+214	╓	Box Drawings Down Double And Right Single
+215	╫	Box Drawings Vertical Double And Horizontal Single
+216	╪	Box Drawings Vertical Single And Horizontal Double
+217	┘	Box Drawings Light Up And Left
+218	┌	Box Drawings Light Down And Right
+219	█	Full Block, Solid Block
+220	▄	Lower Half Block
+221	▌	Left Half Block
+222	▐	Right Half Block
+223	▀	Upper Half Block
+224	α	Greek Small Letter Alpha
+225	ß	Latin Small Letter Sharp S, Eszett
+226	Γ	Greek Capital Letter Gamma
+227	π	Greek Small Letter Pi
+228	Σ	Greek Capital Letter Sigma
+229	σ	Greek Small Letter Sigma
+230	µ	Micro Sign
+231	τ	Greek Capital Letter Tau
+232	Φ	Greek Capital Letter Phi
+233	Θ	Greek Capital Letter Theta
+234	Ω	Greek Capital Letter Omega
+235	δ	Greek Small Letter Delta
+236	∞	Infinity
+237	φ	Greek Small Letter Phi
+238	ε	Greek Small Letter Epsilon
+239	∩	Intersection
+240	≡	Identical To
+241	±	Plus-Minus Sign
+242	≥	Greater-Than Or Equal To
+243	≤	Less-Than Or Equal To
+244	⌠	Top Half Integral
+245	⌡	Bottom Half Integral
+246	÷	Division Sign, Obelus
+247	≈	Almost Equal To, Asymptotic To
+248	°	Degree Sign
+249	∙	Bullet Operator
+250	·	Middle Dot, Interpunct
+251	√	Square Root, Radical Sign
+252	ⁿ	Superscript Latin Small Letter N
+253	²	Superscript Two, Squared
+254	■	Black Square
+255		Non-Breaking Space, NBSP
+--
+Dec	Chr		Dec	Chr		Dec	Chr		Dec	Chr		Dec	Chr
+0	NUL		26	SUB		52	4		78	N		104	h
+1	SOH		27	ESC		53	5		79	O		105	i
+2	STX		28	FS		54	6		80	P		106	j
+3	ETX		29	GS		55	7		81	Q		107	k
+4	EOT		30	RS		56	8		82	R		108	l
+5	ENQ		31	US		57	9		83	S		109	m
+6	ACK		32			58	:		84	T		110	n
+7	BEL		33	!		59	;		85	U		111	o
+8	BS		34	"		60	<		86	V		112	p
+9	HT		35	#		61	=		87	W		113	q
+10	LF		36	$		62	>		88	X		114	r
+11	VT		37	%		63	?		89	Y		115	s
+12	FF		38	&		64	@		90	Z		116	t
+13	CR		39	'		65	A		91	[		117	u
+14	SO		40	(		66	B		92	\		118	v
+15	SI		41	)		67	C		93	]		119	w
+16	DLE		42	*		68	D		94	^		120	x
+17	DC1		43	+		69	E		95	_		121	y
+18	DC2		44	,		70	F		96	`		122	z
+19	DC3		45	-		71	G		97	a		123	{
+20	DC4		46	.		72	H		98	b		124	|
+21	NAK		47	/		73	I		99	c		125	}
+22	SYN		48	0		74	J		100	d		126	~
+23	ETB		49	1		75	K		101	e		127	DEL
+24	CAN		50	2		76	L		102	f			
+25	EM		51	3		77	M		103	g			
+
+
+α	&alpha;	&#945;	\03B1	U+03B1	Greek Small Letter Alpha
+β	&beta;	&#946;	\03B2	U+03B2	Greek Small Letter Beta
+γ	&gamma;	&#947;	\03B3	U+03B3	Greek Small Letter Gamma
+δ	&delta;	&#948;	\03B4	U+03B4	Greek Small Letter Delta
+ε	&epsilon;	&#949;	\03B5	U+03B5	Greek Small Letter Epsilon
+ζ	&zeta;	&#950;	\03B6	U+03B6	Greek Small Letter Zeta
+η	&eta;	&#951;	\03B7	U+03B7	Greek Small Letter Eta
+θ	&theta;	&#952;	\03B8	U+03B8	Greek Small Letter Theta
+ι	&iota;	&#953;	\03B9	U+03B9	Greek Small Letter Iota
+κ	&kappa;	&#954;	\03BA	U+03BA	Greek Small Letter Kappa
+λ	&lambda;	&#955;	\03BB	U+03BB	Greek Small Letter Lamda
+μ	&mu;	&#956;	\03BC	U+03BC	Greek Small Letter Mu
+ν	&nu;	&#957;	\03BD	U+03BD	Greek Small Letter Nu
+ξ	&xi;	&#958;	\03BE	U+03BE	Greek Small Letter Xi
+ο	&omicron;	&#959;	\03BF	U+03BF	Greek Small Letter Omicron
+π	&pi;	&#960;	\03C0	U+03C0	Greek Small Letter Pi
+ρ	&rho;	&#961;	\03C1	U+03C1	Greek Small Letter Rho
+ς	&sigmaf;	&#962;	\03C2	U+03C2	Greek Small Letter Final Sigma
+σ	&sigma;	&#963;	\03C3	U+03C3	Greek Small Letter Sigma
+τ	&tau;	&#964;	\03C4	U+03C4	Greek Small Letter Tau
+υ	&upsilon;	&#965;	\03C5	U+03C5	Greek Small Letter Upsilon
+φ	&phi;	&#966;	\03C6	U+03C6	Greek Small Letter Phi
+χ	&chi;	&#967;	\03C7	U+03C7	Greek Small Letter Chi
+ψ	&psi;	&#968;	\03C8	U+03C8	Greek Small Letter Psi
+ω	&omega;	&#969;	\03C9	U+03C9	Greek Small Letter Omega
+ϑ	&thetasym;	&#977;	\03D1	U+03D1	Greek Theta Symbol
+ϒ	&upsih;	&#978;	\03D2	U+03D2	Greek Upsilon with Hook Sy
+
+0	0	
+NUL (Null)	16	10	
+DLE (Data Link Escape)
+1	1	
+SOH (Start of Header)	17	11	
+DC1 (Device Control 1)
+2	2	
+○
+
+☺
+2	☻
+3	
+##??
+
+
+        Name    OEM Type    Range   (Unicode conversion of OEM Character)
+0   0x0 ␀       Control     Control Codes
+1   0x1 ␁   ☺   Control     Control Codes
+2   0x2 ␂   ☻   Control     Control Codes
+3   0x3 ␃   ♥   Control     Control Codes
+4   0x4 ␄   ♦   Control     Control Codes
+5   0x5 ␅   ♣   Control     Control Codes
+6   0x6 ␆   ♠   Control     Control Codes
+7   0x7 ␇   •   Control     Control Codes
+8   0x8 ␈   ◘   Control     Control Codes
+9   0x9 ␉   ○   Blank Control Space     Control Codes
+10  0xA ␊   ◙   Control Space   Control Codes
+11  0xB ␋   ♂   Control Space   Control Codes
+12  0xC ␌   ♀   Control Space   Control Codes
+13  0xD ␍   ♪   Control Space   Control Codes
+14  0xE ␎   ♫   Control     Control Codes
+15  0xF ␏   ☼   Control     Control Codes
+16  0x10    ␐   ►   Control     Control Codes
+17  0x11    ␑   ◄   Control     Control Codes
+18  0x12    ␒   ↕   Control     Control Codes
+19  0x13    ␓   ‼   Control     Control Codes
+20  0x14    ␔   ¶   Control     Control Codes
+21  0x15    ␕   §   Control     Control Codes
+22  0x16    ␖   ▬   Control     Control Codes
+23  0x17    ␗   ↨   Control     Control Codes
+24  0x18    ␘   ↑   Control     Control Codes
+25  0x19    ␙   ↓   Control     Control Codes
+26  0x1A    ␚   →   Control     Control Codes
+27  0x1B    ␛   ←   Control     Control Codes
+28  0x1C    ␜   ∟   Control     Control Codes
+29  0x1D    ␝   ↔   Control     Control Codes
+30  0x1E    ␞   ▲   Control     Control Codes
+31  0x1F    ␟   ▼   Control     Control Codes
+
+        Char    Type    Range
+32  0x20        Blank Space     Basic Latin
+33  0x21    !   Punct   Basic Latin
+34  0x22    "   Punct   Basic Latin
+35  0x23    #   Punct   Basic Latin
+36  0x24    $   Punct   Basic Latin
+37  0x25    %   Punct   Basic Latin
+38  0x26    &   Punct   Basic Latin
+39  0x27    '   Punct   Basic Latin
+40  0x28    (   Punct   Basic Latin
+41  0x29    )   Punct   Basic Latin
+42  0x2A    *   Punct   Basic Latin
+43  0x2B    +   Punct   Basic Latin
+44  0x2C    ,   Punct   Basic Latin
+45  0x2D    -   Punct   Basic Latin
+46  0x2E    .   Punct   Basic Latin
+47  0x2F    /   Punct   Basic Latin
+48  0x30    0   Number Hex  Basic Latin
+49  0x31    1   Number Hex  Basic Latin
+50  0x32    2   Number Hex  Basic Latin
+51  0x33    3   Number Hex  Basic Latin
+52  0x34    4   Number Hex  Basic Latin
+53  0x35    5   Number Hex  Basic Latin
+54  0x36    6   Number Hex  Basic Latin
+55  0x37    7   Number Hex  Basic Latin
+56  0x38    8   Number Hex  Basic Latin
+57  0x39    9   Number Hex  Basic Latin
+58  0x3A    :   Punct   Basic Latin
+59  0x3B    ;   Punct   Basic Latin
+60  0x3C    <   Punct   Basic Latin
+61  0x3D    =   Punct   Basic Latin
+62  0x3E    >   Punct   Basic Latin
+63  0x3F    ?   Punct   Basic Latin
+64  0x40    @   Punct   Basic Latin
+65  0x41    A   Alpha Upper Hex     Basic Latin
+66  0x42    B   Alpha Upper Hex     Basic Latin
+67  0x43    C   Alpha Upper Hex     Basic Latin
+68  0x44    D   Alpha Upper Hex     Basic Latin
+69  0x45    E   Alpha Upper Hex     Basic Latin
+70  0x46    F   Alpha Upper Hex     Basic Latin
+71  0x47    G   Alpha Upper     Basic Latin
+72  0x48    H   Alpha Upper     Basic Latin
+73  0x49    I   Alpha Upper     Basic Latin
+74  0x4A    J   Alpha Upper     Basic Latin
+75  0x4B    K   Alpha Upper     Basic Latin
+76  0x4C    L   Alpha Upper     Basic Latin
+77  0x4D    M   Alpha Upper     Basic Latin
+78  0x4E    N   Alpha Upper     Basic Latin
+79  0x4F    O   Alpha Upper     Basic Latin
+80  0x50    P   Alpha Upper     Basic Latin
+81  0x51    Q   Alpha Upper     Basic Latin
+82  0x52    R   Alpha Upper     Basic Latin
+83  0x53    S   Alpha Upper     Basic Latin
+84  0x54    T   Alpha Upper     Basic Latin
+85  0x55    U   Alpha Upper     Basic Latin
+86  0x56    V   Alpha Upper     Basic Latin
+87  0x57    W   Alpha Upper     Basic Latin
+88  0x58    X   Alpha Upper     Basic Latin
+89  0x59    Y   Alpha Upper     Basic Latin
+90  0x5A    Z   Alpha Upper     Basic Latin
+91  0x5B    [   Punct   Basic Latin
+92  0x5C    \   Punct   Basic Latin
+93  0x5D    ]   Punct   Basic Latin
+94  0x5E    ^   Punct   Basic Latin
+95  0x5F    _   Punct   Basic Latin
+96  0x60    `   Punct   Basic Latin
+97  0x61    a   Alpha Lower Hex     Basic Latin
+98  0x62    b   Alpha Lower Hex     Basic Latin
+99  0x63    c   Alpha Lower Hex     Basic Latin
+100 0x64    d   Alpha Lower Hex     Basic Latin
+101 0x65    e   Alpha Lower Hex     Basic Latin
+102 0x66    f   Alpha Lower Hex     Basic Latin
+103 0x67    g   Alpha Lower     Basic Latin
+104 0x68    h   Alpha Lower     Basic Latin
+105 0x69    i   Alpha Lower     Basic Latin
+106 0x6A    j   Alpha Lower     Basic Latin
+107 0x6B    k   Alpha Lower     Basic Latin
+108 0x6C    l   Alpha Lower     Basic Latin
+109 0x6D    m   Alpha Lower     Basic Latin
+110 0x6E    n   Alpha Lower     Basic Latin
+111 0x6F    o   Alpha Lower     Basic Latin
+112 0x70    p   Alpha Lower     Basic Latin
+113 0x71    q   Alpha Lower     Basic Latin
+114 0x72    r   Alpha Lower     Basic Latin
+115 0x73    s   Alpha Lower     Basic Latin
+116 0x74    t   Alpha Lower     Basic Latin
+117 0x75    u   Alpha Lower     Basic Latin
+118 0x76    v   Alpha Lower     Basic Latin
+119 0x77    w   Alpha Lower     Basic Latin
+120 0x78    x   Alpha Lower     Basic Latin
+121 0x79    y   Alpha Lower     Basic Latin
+122 0x7A    z   Alpha Lower     Basic Latin
+123 0x7B    {   Punct   Basic Latin
+124 0x7C    |   Punct   Basic Latin
+125 0x7D    }   Punct   Basic Latin
+126 0x7E    ~   Punct   Basic Latin
+127 0x7F        Control     Basic Latin
+
+        UTF ANSI    OEM Type    Range   (ANSI conversion of OEM Character eg ® replaced by R)
+128 0x80    €   €   ¼   Control     Control Codes
+129 0x81            ü   Control     Control Codes
+130 0x82    ‚   ‚   →   Control     Control Codes
+131 0x83    ƒ   ƒ   Æ   Control     Control Codes
+132 0x84    „   „   ▲   Control     Control Codes
+133 0x85    …   …   &   Control Space   Control Codes
+134 0x86    †   †       Control     Control Codes
+135 0x87    ‡   ‡   !   Control     Control Codes
+136 0x88    ˆ   ˆ   ã   Control     Control Codes
+137 0x89    ‰   ‰   0   Control     Control Codes
+138 0x8A    Š   Š   `   Control     Control Codes
+139 0x8B    ‹   ‹   9   Control     Control Codes
+140 0x8C    Œ   Œ   R   Control     Control Codes
+141 0x8D            ì   Control     Control Codes
+142 0x8E    Ž   Ž   }   Control     Control Codes
+143 0x8F            Å   Control     Control Codes
+144 0x90            É   Control     Control Codes
+145 0x91    ‘   ‘   ↑   Control     Control Codes
+146 0x92    ’   ’   ↓   Control     Control Codes
+147 0x93    “   “   ∟   Control     Control Codes
+148 0x94    ”   ”   ↔   Control     Control Codes
+149 0x95    •   •   "   Control     Control Codes
+150 0x96    –   –   ‼   Control     Control Codes
+151 0x97    —   —   ¶   Control     Control Codes
+152 0x98    ˜   ˜   ▄   Control     Control Codes
+153 0x99    ™   ™   "   Control     Control Codes
+154 0x9A    š   š   a   Control     Control Codes
+155 0x9B    ›   ›   :   Control     Control Codes
+156 0x9C    œ   œ   S   Control     Control Codes
+157 0x9D            Ø   Control     Control Codes
+158 0x9E    ž   ž   ~   Control     Control Codes
+159 0x9F    Ÿ   Ÿ   x   Control     Control Codes
+160 0xA0            á   Blank Space     Latin-1 Supplement
+161 0xA1    ¡   ¡   í   Punct   Latin-1 Supplement
+162 0xA2    ¢   ¢   ó   Punct   Latin-1 Supplement
+163 0xA3    £   £   ú   Punct   Latin-1 Supplement
+164 0xA4    ¤   ¤   ñ   Punct   Latin-1 Supplement
+165 0xA5    ¥   ¥   Ñ   Punct   Latin-1 Supplement
+166 0xA6    ¦   ¦   ª   Punct   Latin-1 Supplement
+167 0xA7    §   §   º   Punct   Latin-1 Supplement
+168 0xA8    ¨   ¨   ¿   Punct   Latin-1 Supplement
+169 0xA9    ©   ©   ®   Punct   Latin-1 Supplement
+170 0xAA    ª   ª   ¬   Alpha Lower Punct   Latin-1 Supplement
+171 0xAB    «   «   ½   Punct   Latin-1 Supplement
+172 0xAC    ¬   ¬   ¼   Punct   Latin-1 Supplement
+173 0xAD    ­   ­   ¡   Control Punct   Latin-1 Supplement
+174 0xAE    ®   ®   «   Punct   Latin-1 Supplement
+175 0xAF    ¯   ¯   »   Punct   Latin-1 Supplement
+176 0xB0    °   °   ░   Punct   Latin-1 Supplement
+177 0xB1    ±   ±   ▒   Punct   Latin-1 Supplement
+178 0xB2    ²   ²   ▓   Number Punct    Latin-1 Supplement
+179 0xB3    ³   ³   │   Number Punct    Latin-1 Supplement
+180 0xB4    ´   ´   ┤   Punct   Latin-1 Supplement
+181 0xB5    µ   µ   Á   Alpha Lower Punct   Latin-1 Supplement
+182 0xB6    ¶   ¶   Â   Punct   Latin-1 Supplement
+183 0xB7    ·   ·   À   Punct   Latin-1 Supplement
+184 0xB8    ¸   ¸   ©   Punct   Latin-1 Supplement
+185 0xB9    ¹   ¹   ╣   Number Punct    Latin-1 Supplement
+186 0xBA    º   º   ║   Alpha Lower Punct   Latin-1 Supplement
+187 0xBB    »   »   ╗   Punct   Latin-1 Supplement
+188 0xBC    ¼   ¼   ╝   Punct   Latin-1 Supplement
+189 0xBD    ½   ½   ¢   Punct   Latin-1 Supplement
+190 0xBE    ¾   ¾   ¥   Punct   Latin-1 Supplement
+191 0xBF    ¿   ¿   ┐   Punct   Latin-1 Supplement
+192 0xC0    À   À   └   Alpha Upper     Latin-1 Supplement
+193 0xC1    Á   Á   ┴   Alpha Upper     Latin-1 Supplement
+194 0xC2    Â   Â   ┬   Alpha Upper     Latin-1 Supplement
+195 0xC3    Ã   Ã   ├   Alpha Upper     Latin-1 Supplement
+196 0xC4    Ä   Ä   ─   Alpha Upper     Latin-1 Supplement
+197 0xC5    Å   Å   ┼   Alpha Upper     Latin-1 Supplement
+198 0xC6    Æ   Æ   ã   Alpha Upper     Latin-1 Supplement
+199 0xC7    Ç   Ç   Ã   Alpha Upper     Latin-1 Supplement
+200 0xC8    È   È   ╚   Alpha Upper     Latin-1 Supplement
+201 0xC9    É   É   ╔   Alpha Upper     Latin-1 Supplement
+202 0xCA    Ê   Ê   ╩   Alpha Upper     Latin-1 Supplement
+203 0xCB    Ë   Ë   ╦   Alpha Upper     Latin-1 Supplement
+204 0xCC    Ì   Ì   ╠   Alpha Upper     Latin-1 Supplement
+205 0xCD    Í   Í   ═   Alpha Upper     Latin-1 Supplement
+206 0xCE    Î   Î   ╬   Alpha Upper     Latin-1 Supplement
+207 0xCF    Ï   Ï   ¤   Alpha Upper     Latin-1 Supplement
+208 0xD0    Ð   Ð   ð   Alpha Upper     Latin-1 Supplement
+209 0xD1    Ñ   Ñ   Ð   Alpha Upper     Latin-1 Supplement
+210 0xD2    Ò   Ò   Ê   Alpha Upper     Latin-1 Supplement
+211 0xD3    Ó   Ó   Ë   Alpha Upper     Latin-1 Supplement
+212 0xD4    Ô   Ô   È   Alpha Upper     Latin-1 Supplement
+213 0xD5    Õ   Õ   ı   Alpha Upper     Latin-1 Supplement
+214 0xD6    Ö   Ö   Í   Alpha Upper     Latin-1 Supplement
+215 0xD7    ×   ×   Î   Punct   Latin-1 Supplement
+216 0xD8    Ø   Ø   Ï   Alpha Upper     Latin-1 Supplement
+217 0xD9    Ù   Ù   ┘   Alpha Upper     Latin-1 Supplement
+218 0xDA    Ú   Ú   ┌   Alpha Upper     Latin-1 Supplement
+219 0xDB    Û   Û   █   Alpha Upper     Latin-1 Supplement
+220 0xDC    Ü   Ü   ▄   Alpha Upper     Latin-1 Supplement
+221 0xDD    Ý   Ý   ¦   Alpha Upper     Latin-1 Supplement
+222 0xDE    Þ   Þ   Ì   Alpha Upper     Latin-1 Supplement
+223 0xDF    ß   ß   ▀   Alpha Lower     Latin-1 Supplement
+224 0xE0    à   à   Ó   Alpha Lower     Latin-1 Supplement
+225 0xE1    á   á   ß   Alpha Lower     Latin-1 Supplement
+226 0xE2    â   â   Ô   Alpha Lower     Latin-1 Supplement
+227 0xE3    ã   ã   Ò   Alpha Lower     Latin-1 Supplement
+228 0xE4    ä   ä   õ   Alpha Lower     Latin-1 Supplement
+229 0xE5    å   å   Õ   Alpha Lower     Latin-1 Supplement
+230 0xE6    æ   æ   µ   Alpha Lower     Latin-1 Supplement
+231 0xE7    ç   ç   þ   Alpha Lower     Latin-1 Supplement
+232 0xE8    è   è   Þ   Alpha Lower     Latin-1 Supplement
+233 0xE9    é   é   Ú   Alpha Lower     Latin-1 Supplement
+234 0xEA    ê   ê   Û   Alpha Lower     Latin-1 Supplement
+235 0xEB    ë   ë   Ù   Alpha Lower     Latin-1 Supplement
+236 0xEC    ì   ì   ý   Alpha Lower     Latin-1 Supplement
+237 0xED    í   í   Ý   Alpha Lower     Latin-1 Supplement
+238 0xEE    î   î   ¯   Alpha Lower     Latin-1 Supplement
+239 0xEF    ï   ï   ´   Alpha Lower     Latin-1 Supplement
+240 0xF0    ð   ð   ­   Alpha Lower     Latin-1 Supplement
+241 0xF1    ñ   ñ   ±   Alpha Lower     Latin-1 Supplement
+242 0xF2    ò   ò   ‗   Alpha Lower     Latin-1 Supplement
+243 0xF3    ó   ó   ¾   Alpha Lower     Latin-1 Supplement
+244 0xF4    ô   ô   ¶   Alpha Lower     Latin-1 Supplement
+245 0xF5    õ   õ   §   Alpha Lower     Latin-1 Supplement
+246 0xF6    ö   ö   ÷   Alpha Lower     Latin-1 Supplement
+247 0xF7    ÷   ÷   ¸   Punct   Latin-1 Supplement
+248 0xF8    ø   ø   °   Alpha Lower     Latin-1 Supplement
+249 0xF9    ù   ù   ¨   Alpha Lower     Latin-1 Supplement
+250 0xFA    ú   ú   ·   Alpha Lower     Latin-1 Supplement
+251 0xFB    û   û   ¹   Alpha Lower     Latin-1 Supplement
+252 0xFC    ü   ü   ³   Alpha Lower     Latin-1 Supplement
+253 0xFD    ý   ý   ²   Alpha Lower     Latin-1 Supplement
+254 0xFE    þ   þ   ■   Alpha Lower     Latin-1 Supplement
+255 0xFF    ÿ   ÿ       Alpha Lower     Latin-1 Supplement

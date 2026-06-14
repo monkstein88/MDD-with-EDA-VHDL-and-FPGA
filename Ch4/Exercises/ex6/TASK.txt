@@ -1,0 +1,5 @@
+- Question:
+  SW and KEY on the DE boards behavior differently. SW is active-high and will stay at either ON or OFF as user left it. KEY is active-low and must be held down to stay at down (= '0') position. Adhere to the spirit of 
+  problem 4 above where multiple SWs are involved; modify it by replacinf SWs with KEYs. Since the behaviors are different you will need to do more than just swap all references from SWs to KEYs. 
+  
+- Answer: 

@@ -1,0 +1,19 @@
+Memories are crucial building blocks in many digital systems design. Three types
+of memories are going to be used in this book - RAM, ROM and external RAM. The
+descriptions of memories in here will be generic, and can be applied to any
+similar memory component.
+
+Any memory is usually described with a set of two numbers: i.e. 1GB, or 1G bytes,
+or 1G x 8 . The first number is the number of memory locations or words - we
+will label it 'W'. And the second number is the number of bits in each word or
+memory location - we will label it 'D'. To address a memory with W number of
+locations, we're going to need A = log2(W) of address bits. So we'll need an
+address bus of A number of bits and a data bus of D number of bits.
+Finally, for facilitating proper control and handshaking with the memory, we
+will need a certain number of control signals/lines (bits) - 'C'. Those controls
+will vary with different memory types and devices, but it will include - clock,
+read/write control, enable signals, etc.
+
+For Altera/Intel FPGAs , in order to invoke the built-in memories in those
+devices, we will need to use the "Memory Compiler" in the "MegaWizard Plug-In
+Manager" , in Quartus.

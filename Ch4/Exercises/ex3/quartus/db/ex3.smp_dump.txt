@@ -1,0 +1,8 @@
+
+State Machine - |ex3|SW_state
+Name SW_state.ledon SW_state.wait4 SW_state.wait3 SW_state.wait2 SW_state.wait1 
+SW_state.wait1 0 0 0 0 0 
+SW_state.wait2 0 0 0 1 1 
+SW_state.wait3 0 0 1 0 1 
+SW_state.wait4 0 1 0 0 1 
+SW_state.ledon 1 0 0 0 1 

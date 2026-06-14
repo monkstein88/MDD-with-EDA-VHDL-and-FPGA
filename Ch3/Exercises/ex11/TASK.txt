@@ -1,0 +1,4 @@
+- Question:
+ Continue from previous problem, if A and B are both changed to "signed" data type, what type of circuit will be generated? 
+ 
+- Answer: 

@@ -1,0 +1,4 @@
+- Question:
+ Use the "Memory Compiler" to create a dual-port RAM with one read port and one write port. The two ports share the same clock. The memory size is 8K x 32. 
+		
+- Answer: 

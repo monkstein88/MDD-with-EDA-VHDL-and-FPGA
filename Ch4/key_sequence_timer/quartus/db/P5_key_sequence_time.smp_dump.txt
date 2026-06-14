@@ -1,0 +1,16 @@
+
+State Machine - |P5_KEY_SEQUENCE_TIME|state
+Name state.press state.timer state.wait4 state.wait3 state.wait2 state.wait1 
+state.wait1 0 0 0 0 0 0 
+state.wait2 0 0 0 0 1 1 
+state.wait3 0 0 0 1 0 1 
+state.wait4 0 0 1 0 0 1 
+state.timer 0 1 0 0 0 1 
+state.press 1 0 0 0 0 1 
+
+State Machine - |P5_KEY_SEQUENCE_TIME|tstate
+Name tstate.done tstate.check tstate.count tstate.standby 
+tstate.standby 0 0 0 0 
+tstate.count 0 0 1 1 
+tstate.check 0 1 0 1 
+tstate.done 1 0 0 1 

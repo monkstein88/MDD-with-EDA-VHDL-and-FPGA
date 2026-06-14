@@ -1,0 +1,8 @@
+ Question/Problem: 
+  The PS/2 keyboard, in addition to sending out the make and the break codes, will repeateldy send out the make code if a key is being pressed and held for sufficiently long time. Design a FSM that eliminates such 
+  feature. Specifically, the make code will be accepted only when it showed up for the first time. Before the break code for the same key is received, further make codes for the same key are not accepted. Since all          
+  keyboards are designed with such "rollover" feature, the break code immediately after the make code may no be for the same key. 
+  
+  
+ Solution/Answer:
+ 

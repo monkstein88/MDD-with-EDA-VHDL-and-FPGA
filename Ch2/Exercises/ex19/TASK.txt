@@ -1,0 +1,5 @@
+- Question:
+ Use IF-THEN-ELSE statement to describe the decision making in the flowchart below. 
+	
+	
+- Answer: 

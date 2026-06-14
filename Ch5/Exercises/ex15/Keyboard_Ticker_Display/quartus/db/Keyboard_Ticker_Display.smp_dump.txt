@@ -1,0 +1,13 @@
+
+State Machine - |Keyboard_Ticker_Display|TICKER
+Name TICKER.shift2 TICKER.shift1 TICKER.init2 TICKER.init1 
+TICKER.init1 0 0 0 0 
+TICKER.init2 0 0 1 1 
+TICKER.shift1 0 1 0 1 
+TICKER.shift2 1 0 0 1 
+
+State Machine - |Keyboard_Ticker_Display|KEYIN
+Name KEYIN.DONE KEYIN.exam_code1 KEYIN.wait_for_ready 
+KEYIN.wait_for_ready 0 0 0 
+KEYIN.exam_code1 0 1 1 
+KEYIN.DONE 1 0 1 

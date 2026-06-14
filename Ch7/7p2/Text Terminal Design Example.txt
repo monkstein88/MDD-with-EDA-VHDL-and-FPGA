@@ -1,0 +1,322 @@
+-- TEXT VIDEO
+--
+-- This chapter introduces the design of a video interface with hardware bitmap fonts. Instead of dealing with one pixel on screen at a time, we will be dealing with predefined 
+-- characters, symbols, sprites or objects. The primary application is of course for the text video. In typical software methods, fonts are stored in files and are constructed 
+-- onto screen one pixel at a time when when displaying a character. Many embedded systems were designed with direct hardware support similar to the method to be presented here. 
+-- The idea is to have the bitmap fonts stored in a ROM. We may also refer to it as a lookup table or a font table. The ROM holding the bitmap fonts is embedded in the video 
+-- interface circuit such that the hardware will provide the appropriate pixel RGB signals at the correct time. The disadvantage of this hardware technique is that the 
+-- selection of fonts is often limited. In fact, the design examples in this chapter will have only one set of fonts.
+--
+-- 7.1. VGA Interface with Hardware Font Table
+--
+-- 7.1.1. HARDWARE ORGANIZATION
+--
+-- The functional block diagram shown below gives the video interface circuit with a font table. At the first glance, this design is essentially an extension of previous figures
+-- from Chapter 6 (VRAM) with the font table ROM (VROM) added. However, the major difference here is that the Video RAM is not storing color information but the 7-bit ASCII codes. 
+-- Each ASCII code corresponds to a pre-stored font in the font table. A total of 128 character fonts are supported.
+--
+--
+--                             +-----------------------------------------------------------------------------------------------------------------------------> VGA_PCLK
+--                             |                                                                             
+--                             |     (TIMING_CIRCUIT_proc)                         +----+                       +----+                   +----+
+--             (vga_pll.qip)   |       +------------+  hs1                         | /\ |    hs2                | /\ |  hs3              | /\ |           
+--                 +------+    |       |            |----------------------------->|/__\|---------------------->|/__\|------------------>|/__\|--------------> VGA_HS       
+--  CLOCK >-*----->|      |    |pclock |            |                              +----+                       +----+                   +----+
+--          |      | PLL  |----*------>|   Timing   |                              +----+                       +----+                   +----+
+--  RESET >-+--*-->|      |    |       |  Circuit   |  vs1                         | /\ |    vs2                | /\ |  vs3              | /\ |
+--          |  |   +------+    |       |            |----------------------------->|/__\|---------------------->|/__\|------------------>|/__\|--------------> VGA_VS
+--          |  |               |       |            |                              +----+                       +----+                   +----+
+--          |  +---------------+------>|            |                              +----+                       +----+                 
+--          |                  |       |            |  b1                          | /\ |    b2                 | /\ |
+--          |                  |       |            |----------------------------->|/__\|---------------------->|/__\|---------------------------------------> VGA_BLANK
+--          |                  |       |            |                              +----+                       +----+
+--  		|                  |       |            |                                      +----+ FX1           +----+                3
+--  		|                  |       |            | X   10          X(2:0)   3           | /\ |-------/------>| /\ |----------------/----------------+
+--  		|                  |       |      hcount|------/------*------------/---------->|/__\|       3       |/__\| FX2                             |
+--  		|                  |       |            |             |                        +----+               +----+                                 |
+--  		|                  |       |            | Y    9      |   Y(2:0)   3           +----+                              +-----------+           |
+--  		|                  |       |      vcount|------/--*---+------------/---------->| /\ |------------+                 |           |           |
+--  		|                  |       |            |         |   |                        |/__\|            | FY              |    Font   |           |
+--  		|                  |       +------------+   +-----+---+                        +----+            |                 |   Table   |        |\ | 
+--  		|                  |                        |     |                                              |      pclock     |           |        | \v 
+--          |                  +------------------------+-----+----------------------------------------------+---------------->|clock      |        |  \            
+--          |                  |                        |     | Y(8:3)                                       |                 |           | font   | M |          
+--          |                  |                        |     /6                   +---------------------+   |                 |           |---/--->| U |------> VGA_R, VGA_G, VGA_B
+--          |                  |                 X(9:3) |     |                    |      Video RAM      |   |  3              |           |   8    | X |
+--          |                  |                       7/     +------->|    13     |                     |   +--/---->|  10    |           |        |  /
+--          |                  |                        |              |-----/---->| address_a           |            |---/--->|address    |        | /
+--          |                  |                        +------------->|           |                     |     char   |        |           |        |/
+--          |                  |                                           "-"---->| data_a          q_a |------/---->|        |           |
+--          |                  |                                           '0'---->| wren_a              |      7              +-----------+
+--          +------+           +-------------------------------------------------->| clock_a             |                     (vga_vrom.qip)
+--                 |                   13                                          |                     |          
+-- MEM_ADDR >------+-------------------/------------------------------------------>| address_b           |          
+--                 |                                                               |                     |
+--   MEM_IN >------+-------------------/------------------------------------------>| data_b          q_b |---+
+--                 |                   7                                           |                     |   |
+--   MEM_WR >------+-------------------------------------------------------------->| wren_b              |   |
+--                 |                                                               |                     |   |
+--                 +-------------------------------------------------------------->| clock_b             |   |
+--                                                                                 +---------------------+   |          
+--                                                                                     (vga_vram.qip)        |
+--                                     7                                                                     |
+--   MEM_OUT <-------------------------/---------------------------------------------------------------------+
+--                                                                      
+--                                   Functional block diagram of the VGA interface ("VGA_font.vhd") with a built-in bitmap font table
+--
+--
+--                    TX=0                   TX=1                      TX=2                 TX=3
+--         X= 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F 10 12 13 14 15 16 17 18 19 1A 1B 1C 1D 1E 1F 20
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--       Y=0|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         1|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         2|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--  TY=0   3|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         4|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         6|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         7|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+
+--         8|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         9|  |  |  |  |  |  |  |  I  |  |  | X| X|  |  |  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         A|  |  |  |  |  |  |  |  I  |  | X|  |  | X|  |  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         B|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--   TY=1   +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         C|  |  |  |  |  |  |  |  I  | X| X| X| X| X| X|  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         D|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X|  |  |  | X|  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         E|  |  |  |  |  |  |  |  I  | X|  |  |  |  | X|  I  | X| X| X| X|  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--         F|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+==+
+--        10|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--        11|  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--          +--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+--+
+--          |  |  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |  |  |  |  |  |  I  |  |  |  |  |  |  |  I  |
+--
+--                               Displaying the 8 x 8 character fonts on the VGA screen
+--
+--
+-- The design example shown here works on VGA (640 x 480 @ 60 Hz). The fonts are 8 x 8 bitmap fonts, one for each character. The fixed-size bitmap fonts are hardwired so it will 
+-- always start at a location whose coordinate "X" and "Y" are both divisible by 8. The figure above, shows the letter 'A' and 'B' on the screen. Character "B" is located at 
+-- "TX" = 2 and "TY" = 1, where "TX" and "TY" are the screen coordinate for the text. As shown in the figure, letter "B" is constructed from 64 pixels aranged in eight rows ("Y"= 
+-- x"8" to x"F"); each row with eight pixels ("X" = x"10" to x"17"). Mathematically, TX = X/8 and TY = Y/8.  In digital designs, X is a 10-bit number for its range of 0 to 
+-- 639 and Y is a 9-bit number for up to 479; then TX = X(9 downto 3) and TY = Y(8 downto 3). In the first figure, "address_a" of the Video RAM is a 13-bit address formed by: 
+--
+--   Y(8 downto 3) & X(9 downto 3);
+--
+-- The last three bits of "Y" represents the row number of a character as shown in the second figure above. After one cycle delay, we call these three bits: "FY" in the first figure.
+-- As explained in Chapter 6, this one cycle delay is to syncrhonize "FY" with "char" because the Video RAM is a "RAM: 2-PORT" with mandatory input registers but no output register.
+-- Video RAM's data output "char" are 7-bit ASCII codes. Due to the arrangement of pixel data in the font table, the memory address to the font table is formed by:
+--
+--   char & FY; 
+-- 
+-- The last three bits of "X" represent the location of individual pixel in each row of the font, as shown in the second figure. After two cycles of delays, we call these three bits:
+-- "FX2". From the first figure, we see that "FX1" is syncrhonized with "char" and "FY". The font table will bring another one cycle delay before it produces its 8-bit output "font".
+-- "FX2" will synchronize with "font". The multiplexer is 8-to-1 multiplexer to output "Font" one bit at a time according to "FX2". Remember that "FX2" is a 2-cycle delayed version of 
+-- "X(2 downto 0)". This is consistent with that shown in second figure. The numbering scheme of "X" is from left to right,this is in reverse of what we usually number the bits in a 
+-- "std_logic_vector". Therefore, "font" is defined as "std_logic_vector(0 to 7)", so the following VHDL description accurately describes the 8-to-1 multiplexer. 
+--
+--   VGA_R <= (others => font(to_integer(unsigned(FX2))));
+--
+-- Finally, the synchronization signals: "VGA_HS" and "VGA_VS" are delayed for three cycles and "blank" is delayed for two cycles, because this design has one more layer of memory 
+-- compared to that in the last chapter (Chapter 6).
+--
+-- 7.1.2 BITMAP FONT CONSTRUCTION
+--
+-- The table below shows the 128 characters pre-defined in the font table. The first columnf of 32 codes in the original ASCII was dedicated to contorls not characters, as we will see 
+-- later. Therefore, we use them to define some Greek letters and special icons. As digital system designers, we have the freedom to slightly modify the meaning of even the standard codes 
+-- as long as the modifications did not intrude unpon the standard. 
+--
+--    Hex    Char   Hex     Char     Hex       Char    Hex       Char
+--    0x00    α     0x20   (space)   0x40      @       0x60      ` 
+--    0x01    β     0x21    !        0x41      A       0x61      a 
+--    0x02    γ     0x22    "        0x42      B       0x62      b 
+--    0x03    δ     0x23    #        0x43      C       0x63      c 
+--    0x04    ε     0x24    $        0x44      D       0x64      d 
+--    0x05    ζ     0x25    %        0x45      E       0x65      e 
+--    0x06    η     0x26    &        0x46      F       0x66      f 
+--    0x07    θ     0x27    '        0x47      G       0x67      g 
+--    0x08    ι     0x28    (        0x48      H       0x68      h 
+--    0x09    κ     0x29    )        0x49      I       0x69      i 
+--    0x0A    λ     0x2A    *        0x4A      J       0x6A      j 
+--    0x0B    μ     0x2B    +        0x4B      K       0x6B      k 
+--    0x0C    ν     0x2C    ,        0x4C      L       0x6C      l 
+--    0x0D    ξ     0x2D    -        0x4D      M       0x6D      m 
+--    0x0E    ο     0x2E    .        0x4E      N       0x6E      n 
+--    0x0F    π     0x2F    /        0x4F      O       0x6F      o 
+--    0x10    ρ     0x30    0        0x50      P       0x70      p 
+--    0x11    σ     0x31    1        0x51      Q       0x71      q 
+--    0x12    τ     0x32    2        0x52      R       0x72      r 
+--    0x13    υ     0x33    3        0x53      S       0x73      s 
+--    0x14    φ     0x34    4        0x54      T       0x74      t 
+--    0x15    χ     0x35    5        0x55      U       0x75      u 
+--    0x16    ψ     0x36    6        0x56      V       0x76      v 
+--    0x17    ω     0x37    7        0x57      W       0x77      w 
+--    0x18    ○     0x38    8        0x58      X       0x78      x 
+--    0x19    ♥     0x39    9        0x59      Y       0x79      y 
+--    0x1A    ☺     0x3A    :        0x5A      Z       0x7A      z 
+--    0x1B    ☹    0x3B	;        0x5B      [       0x7B      { 
+--    0x1C    ↓     0x3C    <        0x5C      \       0x7C      | 
+--    0x1D    ↑     0x3D    =        0x5D      ]       0x7D      } 
+--    0x1E    →     0x3E    >        0x5E      ^       0x7E      ~ 
+--    0x1F    ←     0x3F    ?        0x5F      _       0x7F      █  
+--       Table: The contents of "ascii_char_rom.mif", it adheres mostly to the ASCII code standard.
+--
+-- We saw the bitmap examples of charcters: "A" and "B" in the second figure above. Each 8 x 8 font is stored in the font table ROM as eight words and each word is 8-bit wide. Therefore, for 
+-- characters "A", the first word is "00000000", followed by "00011000". In this design, one pixel is represented by one bit and hence monochrome or single color. The ASCII code for "A" is 
+-- x"41" or "1000001". The first row of "A" can be found in the font table at address "1000001000", where the first seven bits of the memory address is the ASCII code for "A" and the last three
+-- bits "000" means the first row of the font. Obviously, the second row of "A" is at font table address: "1000001001" and so on. To make the address more readable, we may express the address 
+-- in Octal such that thefirst row of "A" is in adress O"1010", second row is in address O"1011", ..., and the last row is in address O"1017". The memory initialization file: "ascii_char_rom.mif" 
+-- looks like:
+--
+--  WIDTH=8;
+--  DEPTH=1024;
+--  ADDRESS_RADIX=OCT;
+--  DATA_RADIX=BIN;
+--
+--  CONTENT BEGIN
+--  ...
+--
+--                   %%%%%%%%%%
+--  1010: 00000000 ; %        %
+--  1011: 00011000 ; %   **   %
+--  1012: 00100100 ; %  *  *  %
+--  1013: 01000010 ; % *    * %
+--  1014: 01111110 ; % ****** %
+--  1015: 01000010 ; % *    * %
+--  1016: 01000010 ; % *    * %
+--  1017: 00000000 ; %        %
+--                   %%%%%%%%%%
+--                   %%%%%%%%%%
+--  1010: 00000000 ; %        %
+--  1011: 01111100 ; % *****  %
+--  1012: 01000010 ; % *    * %
+--  1013: 01111100 ; % *****  %
+--  1014: 01000010 ; % *    * %
+--  1015: 01000010 ; % *    * %
+--  1016: 01111100 ; % *****  %
+--  1017: 00000000 ; %        %
+--                   %%%%%%%%%%
+--
+--
+-- 7.1.3. ROM: 1-PORT 
+--
+-- The font table is realized using a ROM. Since we cannot write to a ROM once the circuit is programmed onto the FPGA, we must have a way to give the ROM its contents. We use the "Memory Compiler" 
+-- under the "MegaWizard Plug-In Manager" as before, but this time, to generate a "ROM: 1-Port". First, we are storing 128 fonts for the 7-bit ASCII code and each font will take up eight addresses. 
+-- The ROM must have 128 x 8 = 1204 memory locations or words. This is consistent with the 10-bit memory address shown in the first figure above. The data width of this ROM is eight since we have 
+-- eight pixel per row and one bit per pixel. Opening up the "Memory Compiler" for "ROM: 1-PORT" , in the menus we have to include the file name "ascii_char_rom.mif" as the memory initialization 
+-- file. We also checked "Allow In-System Memory Content Editor to ..." and choose the instance ID as "FONT". This function will allow designers to modify the ROM content using the "In-System Memory 
+-- Content Editor" tool after the FPGA has been programmed with the design. We will introduce this tool later. 
+--
+-- The schematic of the ROM on the left hand side of the "ROM: 1-Port" in the  "MegaWizard Plug-In Manager" window  shows that the ROM has been created without a registerd output. This is curcial in 
+-- identifying the appropriate number of cycles to delay for the synchronizatioon of signals. The design in the first figure above assumes thath both the Video RAM (vram) and the font table ROM (vrom) 
+-- are constructed without registered outputs.
+--
+-- 7.1.4. DESIGN OF VGA INTERFACE WITH BUILT-IN FONT TABLE 
+-- 
+-- The VHDL file "VGA_FONT.vhd" is shown below. The major difference between this and the "VGA_MEM.vhd" is the inclusion of the font table. The description is quite straightforward and can be easily
+-- followed from the first figure above.
+--
+-- ...
+-- ...
+-- ...
+-- 
+-- 7.1.5. TEXT VIDEO SCREEN TEST 
+--
+-- We will now construct a text video screen test circuit as in the below figure to verify the working of the VGA interface with font table presented in the last section. The VGA screen will display 
+-- 80 x 60 characters, and so we need a 7-bit "X" for a range of 0 to 79 and a 6-bit "Y" for 0 to 59. The Video RAM (VRAM) size is 8192 x 7. The idea for the screen test is to fill up the entire 
+-- screen with characters and to show all 128 fonts in the table. The operations of the FSM "screen_test" may be described in a high-level pseudo-code as follows:
+--
+--   Data = 0;
+--   For(y = 0 to 59) 
+--      VRAM(y*128 + x) = data;
+--       Data = data + 1;
+--
+-- "Data" is a 7-bit unsigned number and its range is from 0 to 127. When we write "data" to the Video RAM, the VGA interface will treat it as an ASCII code and display the appropriate bitmap font on 
+-- the video screen. The first row will show the fonts with ASCII codes 0 to 79. The second row will begin with ASCII cod 80 or x"50", or character "P". When "Data" reaches 127 it will start from 0 
+-- again and so we will see the fonts for ASCII codes 0 to 31 in the last part of the second row. The third row will begin with ASCII code 32 or x"20" , or space, and so on.
+--
+--                                                             
+--                                                              +----------------------+ 
+--                +-------------------------------------------->|   VGA interface      |----------------> VGA_PCLK
+--                |                                             |   with Video RAM     |----------------> VGA_HS
+--                |  +----------------------------------------->|        and           |----------------> VGA_VS 
+--                |  |   +---------------+                      |     Font Table       |----------------> VGA_BLANK_N
+--    CLOCK_50M >-*--+-->| FSM           |   7                  |                      |     8
+--                   |   | screen_test  X|---/-->|     mem_addr |                      |-----/----------> VGA_R
+--    RESET_N   >----*-->|               |   6   |--------/---->|                      |     8
+--                       |              Y|---/-->|       13     |                      |-----/----------> VGA_G
+--                       |               |          7    mem_in |                      |     8
+--                       |         mem_in|----------/---------->|                      |-----/----------> VGA_B
+--                       |               |               mem_wr |                      |     7
+--                       |         mem_wr|--------------------->|                      |-----/----------> MEM_OUT
+--                       +---------------+                      +----------------------+ 
+--                         
+--     Functional Block Diagram of the Text Video screen test circuit showing connections to the VGA itnerface with font table.                                        
+-- 
+--
+-- 7.1.6. IN-SYSTEM MEMORY CONTENT EDITOR 
+-- 
+-- Altera's Quartus II provides an "In-System Memory Content Editor" to read, write, or monitor the contents of the built-in memory during runtime. As depicted when declaring and configuring 
+-- the 1-PORT ROM in the MegaWizard, the font table ROM has run-time instance ID called "FONT" (VROM). First, the FPGA is programmed with the configuration of the text video screen test circuit. 
+-- As long as the USB-Blaster cable is still connected, and the "In-System Memory Content Editor" window is open, information can be retrieved from the FPGA contiously; and thus monitoring the 
+-- memory content in real time. Users may also change the memory contents right on the screen and then write them to the ROMs inside FGPAs. This gives the ability to instantly try out the new  
+-- contents on the design. However, one should remember thtat such changes are not permanent as they occur only on the hardware currently on the FPGA. The font for character "A" is stored at 
+-- addresses: O"1010" to O"1017" as shown earlier. However, the memory content editor uses hexadecimal and so the addresses are : "1000001000" = x"208" to "1000001111" = x"20F". The font is 
+-- highlighted (in the Editor window in Quartus), the eight words for "A" are: x"00" ,x"18", x"24", "42" , x"7E", x"42", x"42", x"42", and x"00".
+--
+-- 
+-- 7.2. Text Terminal Design Example
+--
+-- The simple text terminal to be demonstrated here will put the printable keyboard inputs on the VGA text video screen. The first problem is that the PS/2 keyboard, as we have seen in Chapter 5, 
+-- uses its own scan codes (the make and the break codes). However, the front table above uses the ASSCII code. This is because the ASCII code is still the standard encoding method for characters. 
+-- The original ASCII code has 7 bits (such that an 8-bit or one byte of data can hold one ASCII character with a parity bit), as shown in the ASCII table below. Since ASCII was invented at the 
+-- age of TTY and electronic typewriters, there are 32 control sequences (x"00" to x"1F") to control the "carriage" movement, paper movement and even ringing a bell. Some of these controls are 
+-- still in use today, such as TAB, LF, CR, etc. The differences between the Bitmap Table (above) and the ASCII Table (below), are all from these control sequences.
+-- 
+-- Hex	Character	Description                   Hex	Character	Description          Hex  Character  Description               Hex    Character  Description
+-- 00	  NUL	    Null                          20	  (Space)	Space                40	  @	         At Sign                   60	  `	         Grave Accent
+-- 01	  SOH	    Start of Heading              21	  !	        Exclamation Mark     41	  A	         Upper Case Letter A       61	  a          Lower Case Letter a
+-- 02	  STX	    Start of Text                 22	  "	        Double Quote         42	  B	         Upper Case Letter B       62	  b          Lower Case Letter b
+-- 03	  ETX	    End of Text                   23	  #	        Hash or Number       43	  C	         Upper Case Letter C       63	  c          Lower Case Letter c
+-- 04	  EOT	    End of Transmission           24	  $	        Dollar Sign          44	  D	         Upper Case Letter D       64	  d          Lower Case Letter d
+-- 05	  ENQ	    Enquiry                       25	  %	        Percentage           45	  E	         Upper Case Letter E       65	  e          Lower Case Letter e
+-- 06	  ACK	    Acknowledge                   26	  &	        Ampersand            46	  F	         Upper Case Letter F       66	  f          Lower Case Letter f
+-- 07	  BEL	    Bell                          27	  '	        Single Quote         47	  G	         Upper Case Letter G       67	  g          Lower Case Letter g
+-- 08	  BS	    Backspace                     28	  (	        Left Parenthesis     48	  H	         Upper Case Letter H       68	  h          Lower Case Letter h
+-- 09	  HT	    Horizontal Tab                29	  )	        Right Parenthesis    49	  I	         Upper Case Letter I       69	  i          Lower Case Letter i
+-- 0A	  LF	    NL Line Feed, New Line        2A	  *	        Asterisk             4A	  J	         Upper Case Letter J       6A	  j          Lower Case Letter j
+-- 0B	  VT	    Vertical Tab                  2B	  +	        Plus Sign            4B	  K	         Upper Case Letter K       6B	  k          Lower Case Letter k
+-- 0C	  FF	    NP Form Feed, New Page        2C	  ,	        Comma                4C	  L	         Upper Case Letter L       6C	  l          Lower Case Letter l
+-- 0D	  CR	    Carriage Return               2D	  -	        Minus Sign           4D	  M	         Upper Case Letter M       6D	  m          Lower Case Letter m
+-- 0E	  SO	    Shift Out                     2E	  .	        Period               4E	  N	         Upper Case Letter N       6E	  n          Lower Case Letter n
+-- 0F	  SI	    Shift In                      2F	  /	        Slash                4F	  O	         Upper Case Letter O       6F	  o          Lower Case Letter o
+-- 10	  DLE	    Data Link Escape              30	  0	        Zero                 50	  P	         Upper Case Letter P       70	  p	         Lower Case Letter p
+-- 11	  DC1	    Device Control 1              31	  1	        Number One           51	  Q	         Upper Case Letter Q       71	  q	         Lower Case Letter q
+-- 12	  DC2	    Device Control 2              32	  2	        Number Two           52	  R	         Upper Case Letter R       72	  r	         Lower Case Letter r
+-- 13	  DC3	    Device Control 3              33	  3	        Number Three         53	  S	         Upper Case Letter S       73	  s	         Lower Case Letter s
+-- 14	  DC4	    Device Control 4              34	  4	        Number Four          54	  T	         Upper Case Letter T       74	  t	         Lower Case Letter t
+-- 15	  NAK	    Negative Acknowledge          35	  5	        Number Five          55	  U	         Upper Case Letter U       75	  u	         Lower Case Letter u
+-- 16	  SYN	    Synchronous Idle              36	  6	        Number Six           56	  V	         Upper Case Letter V       76	  v	         Lower Case Letter v
+-- 17	  ETB	    End of Transmission Block     37	  7	        Number Seven         57	  W	         Upper Case Letter W       77	  w	         Lower Case Letter w
+-- 18	  CAN	    Cancel                        38	  8	        Number Eight         58	  X	         Upper Case Letter X       78	  x	         Lower Case Letter x
+-- 19	  EM	    End of Medium                 39	  9	        Number Nine          59	  Y	         Upper Case Letter Y       79	  y	         Lower Case Letter y
+-- 1A	  SUB	    Substitute                    3A	  :	        Colon                5A	  Z	         Upper Case Letter Z       7A	  z	         Lower Case Letter z
+-- 1B	  ESC	    Escape                        3B	  ;	        Semicolon            5B	  [	         Left Square Bracket       7B	  {	         Left Curly Bracket
+-- 1C	  FS	    File Separator                3C	  <	        Less Than            5C	  \	         Backslash                 7C	  |	         Vertical Bar
+-- 1D	  GS	    Group Separator               3D	  =	        Equals Sign          5D	  ]	         Right Square Bracket      7D	  }	         Right Curly Bracket
+-- 1E	  RS	    Record Separator              3E	  >	        Greater Than         5E	  ^	         Caret or Circumflex       7E	  ~	         Tilde
+-- 1F	  US	    Unit Separator                3F	  ?	        Question Mark        5F	  _	         Underscore                7F	  DEL	     Delete
+--
+--                                              ASCII TABLE 

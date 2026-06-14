@@ -1,0 +1,7 @@
+ Question/Problem: 
+  In Chapter 4, the Sequence Detector design example uses pushbutton sequence to turn an LED ON or OFF. Let us now replace the input device with the PS/2 keyboard. To turn on LEDR(0), the user types "ON" on the PS/2 
+  keyboard, and to turn LEDR(0) off, the user hits the "Enter" key. 
+  
+  
+ Solution/Answer:
+ 

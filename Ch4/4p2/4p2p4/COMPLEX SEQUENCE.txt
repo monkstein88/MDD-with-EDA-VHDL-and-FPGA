@@ -1,0 +1,2159 @@
+-- 4. DESIGN OF DIGITAL SYSTEMS 
+-- 
+-- This chapter introduces a method to design digital systems. Even though the design examples in this chapter are not yet very complex, we intentionally use the term "digital systems" to distinguish them from the conventional "digital circuits". 
+-- A digital system is built from RTL components and has at least two FSMs interacting wit each other. Furthermore a digital system actually exhibits complex behavior to fulfill the application requirements. The method of designing a digital 
+-- system can be summarized as follows: 
+--
+-- 1. Analyzing application/problem specifications and an examining hardware
+-- resource constraints to form an initial design idea.
+--
+-- 2.  Use a functional block diagram to depict how the major blocks of the digital
+-- system are connected and interacted with each others.
+--
+-- 3. Use a flowchart or a state diagram to clearly define the behavior of each FSM.
+-- Use high-level pseudo-codes if the behaviour is too complex for state diagrams.
+--
+-- 4, Use the VHDL codes to describe the system hierarchically by describing the
+-- major blocks of the digital system first.
+--
+-- 5. Use the EDA tool to synthesize the VHDL codes. Then make sure that the EDA
+-- tool produces the hardware as designed.
+--
+-- 6. Use a FPGA development board such as one of the Terasic's DE boards to
+-- realize the design and verify the functionalities of the digital system in
+-- real-life environment.
+--
+-- This method will be used throughout the rest of this book. Nevertheless, each design example is unique and may or may not employ all of the steps mentioned above. 
+--
+-- 4.1. Digital System Modeling
+--
+-- The first step in designing a complex digital system is to model the design and work out the solution to the given problem or design specificaitons. We will use a functional block diagram to illustrate how RTL components are 
+-- connected; especially the signal flow direction between components. As for the FSM, we will use the state diagram or the flowchart to depict the state transition or circuit behavior. This section will define the graphical 
+-- elements typically used in these modeling methods. 
+--
+-- 4.1.1. FUNCTIONAL BLOCK DIAGRAMS 
+--
+-- The functional block diagrams are literally made out of blocks that represent RTL components, FSMs or other digital circuits. The blocks are areas enclosed by straight lines and thus may have many sides; although we usually 
+-- like to use squares and rectangels. Table 4.1 shows the typcal graphical elements when drawing a functional block diagram. 
+--    
+--           
+--     +----------------------------------------+-----------------------------------------+
+--     | Block diagram elements                 | VHDL code                               |
+--     +----------------------------------------+-----------------------------------------+
+--     |           Top_level_name               |                                         |
+--     |         +-----------------+            | Top_level_name:                         |
+--     |         |                 |            | entity work.entity_name                 |
+--     |         |                 |            | port map(......, .......);              |
+--     | ------->|                 |-------->   |                                         |
+--     |         |                 |            |                                         |
+--     |         |                 |            |                                         |
+--     |         +-----------------+            |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                   U1                   | U1: entity work.ET port map(            |
+--     |           +---------------+            |    Xin => Zout,                         |
+--     |           |      ET       |            |    Xout => Zin );                       |
+--     |           |               |            |                                         |
+--     | Zout ---->|xin        xout|----> Zin   |                                         |
+--     |           +---------------+            |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                                        | Signal A: std_logic;                    |
+--     |                                        |                                         |
+--     |                 A                      |                                         | 
+--     |        --------------------->          |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                                        | Signal A: std_logic_vector(3 downto 0); |
+--     |                                        |                                         |
+--     |                  A                     |                                         |
+--     |        ----------/---------->          |                                         |
+--     |                  4                     |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |        A            A                  | Signal A: std_logic_vector(3 downto 0); |
+--     |  ------/-----*-----/-----> Y           | Signal Y: std_logic_vector(3 downto 0); |
+--     |        4     |     4                   | Signal Z: std_logic_vector(1 downto 0); |
+--     |              | A(2:1)                  | ...                                     |
+--     |              *-----/-----> Z           | Y <= A;   Z<= A(2 downto 1);            |
+--     |                    2                   |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--                Table 4.1. Graphical elements for functional block diagrams.
+--
+--
+-- 4.1.2. STATE DIAGRAM
+--
+-- The state diagram consists of states (nodes) and transitions between (arcs). For FSMs we also need to specify the "power-up" reset condition. Note that the "clock" signal is implied and thus is not shown in the state diagram. 
+-- Table 4.2 shows the graphical elements for drawing a state diagram. 
+--
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    | State diagram elements                 | Meaning                                 | VHDL                                    |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |     ^     +--------------+             | The power-up reset and all the actions  | ....                                    |
+--    |    / \    |     Reset    |             | to be taken during reset.               | If(reset = '1') then                    |
+--    |   /rst\   |    actions   |             |                                         |    "reset actions" ....                 |
+--    |  +-----+  +--------------+             |                                         |                                         |
+--    |         \                              |                                         |                                         |
+--    |          \                             |                                         |                                         |
+--    | 	      v                            |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | A circle represents a "state" with      | Type state is (st1, ....)               |
+--    |              . . .                     | sate name "st1". State names are        |                                         |
+--    |            .       .                   | declared in an enumeration type.        |                                         |
+--    |           .   R1    .                  |                                         |                                         |
+--    |            .       .                   |                                         |                                         |
+--    |              . . .                     |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | An arc or a line with an arrow          | If(x='1') then ....                     |
+--    |                                        | represents a transition between states  |                                         |
+--    |          X = 1                         | based on the Boolean decision "x = 1?"  |                                         |
+--    |     ---------------->                  |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | Action typically consists of one        | ....                                    |
+--    |                                        | assignment or multiple parallel         | If(x='1') then                          |
+--    |         +--------------+               | assignments. Action must be associated  |    Pet <= dog;                          |
+--    |         |  pet <= dog; |               | with either a state or a transition     | ....                                    |
+--    |         +--------------+               | arc.                                    |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--                                      Table 4.2. Graphical elements for state diagrams.
+--
+-- 4.1.3. FLOWCHART 
+--
+-- Flowcharts are practically good in showing how decisions are made and where data/information are manupulated. A flowchart may not match the state diagram that describes the same behavior precisely. For example, we may perform 
+-- a multiple choice in one state, which will be depicted as having many outgoing "arcs" from one "state" in a state diagram. However, this will be shown as many decision diamonds in a flowchart. Flowchart format has a slightly 
+-- higher degree of freedom in modeling the circuit behavior. Table 4.3 shows the graphical eleemnts for drawing a flowchart. 
+--
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    | Flowchart elements                     | Meaning                                 | VHDL                                    |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                . . .                   |                                         |                                         |
+--    |              .       .                 | The power-up reset. All the actions to  | ....                                    |
+--    |             .  reset  .                | be taken during reset will be described | If(reset = '1') then                    |
+--    |              .       .                 | in a box immediately follows.           | ....                                    |
+--    |                . . .                   |                                         |                                         |
+--    |                  |                     |                                         |                                         |
+--    |                  |                     |                                         |                                         |
+--    |                  v                     |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |        . . .            |              |                                         |                                         |
+--    |      .       .          |              | A circle represents a "state" with      | None                                    |
+--    |     .  reset  .         v              | sate name "st1". State names are        |                                         |
+--    |      .       .        . . .            | declared in an enumeration type.        |                                         |
+--    |        . . .        .       .          |                                         |                                         |
+--    |          |         .  reset  .         |                                         |                                         |
+--    |          |          .       .          |                                         |                                         |
+--    |          v            . . .            |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | The flow of actions.                    | None                                    |
+--    |                                        |                                         |                                         |
+--    |        ---------------->               |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--	  |                                        |                                         |                                         |
+--    |      +--------------------+            | We may specify more than one action in  | ....                                    |
+--    |      |                    |            | one box. The actions must occur in the  | Pet <= dog;                             |
+--    |      |     Pet <= dog;    |            | same clock cycle.                       | Food <= pizzal                          |
+--    |      |    Food <= pizza;  |            |                                         | Wait <= false;                          |
+--    |      |    Wait <= false;  |            |                                         | ....                                    |
+--    |      +--------------------+            |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |             |                          |                                         |                                         |
+--    |             v                          | Booelean decision.                      | If(Boolean) then                        |
+--    |    -------------------                 |                                         |    True actions                         |
+--    |   /      Boolean      \ true           |                                         | Else                                    |
+--    |   \                   /--------*       |                                         |    False actions                        |
+--    |    -------------------         |       |                                         | End If;                                 |
+--    |             | false            |       |                                         | ....                                    |
+--    |             v                  v       |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--                                      Table 4.3. Graphical elements for flowcharts.
+--
+-- 4.1.4. FSM VHDL INFRASTUCTURE 
+--
+-- The FSM VHDL infrastructure has two distinct parts. The first part is the "enumeration type" and signal declaration right after the architecture declaration and before the "begin" of the architecture body. 
+--
+--    type state_type is (state1, state2, ..., stateN);
+--    signal State_variable : state_type;
+--
+--
+-- The second part is formed by combination of "IF-THEN" and "CASE-WHEN" statements.
+-- 
+--    FSM_infrastructure : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--          -- All statements that initialize the circuit upon reset
+--          -- including a statement to assign the 'first' state to
+--          -- the state variable.
+--       elsif(clock'event AND clock = '1') then
+--          case State_variable is
+--             when state1 =>
+--                -- All statements when the FSM is in state1
+--             when state2 =>
+--                -- All statements when the FSM is in state2
+--             ......
+--             when stateN =>
+--                -- Al statements when the FSM is in stateN
+--             when others =>
+--                State <= state1;
+--          end case;
+--       end if;
+--    
+--    end process;
+--
+-- When constructing multiplle FSMs, each FSM can be described in its own process There can be more than one "process" inside "architecture".
+--
+--    type state_type1 is (st1, st2, ..., stN);
+--    signal State1 : state_type1;
+--    
+--    type state_type2 is (s1, s2, ..., sN);
+--    signal State2 : state_type2;
+--    
+--    FSM1 : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--         ...
+--       elsif(clock'event AND clock = '1') then
+--          case State1 is
+--             when st1 =>
+--                ...
+--             when st2 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State1 <= st1;
+--          end case;
+--       end if;
+--    end process;
+--    
+--    
+--    FSM2 : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--         ...
+--       elsif(clock'event AND clock = '1') then
+--          case State2 is
+--             when st1 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State2 <= s1;
+--          end case;
+--       end if;
+--    end process;
+--
+-- Alternatively, multiple "CASE-WHEN" can co-exist inside an "IF-THEN" clause. Since both FSMs are operated on the same clock and reset signals, they can be described alternatively as follows.
+--
+--    FSM_1_and_2 : process(clock, reset)
+--    begin
+--       if(reset = '1') then
+--           ....
+--       elsif(clock'event AND clock = '1') then
+--          -----------------------------------
+--          --- FSM #1
+--          -----------------------------------
+--          Case State1 is
+--             when st1 =>
+--                ...
+--             when st2 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State1 <= st1;
+--          End Case;
+--          -----------------------------------
+--          --- FSM #2
+--          -----------------------------------
+--          Case State2 is
+--             when s1 =>
+--                ...
+--             when s2 =>
+--                ...
+--             when sN =>
+--                ...
+--             when others =>    -- Default case
+--                State2 <= st;
+--          End Case;
+--    
+--       end if;
+--    
+--    end process;
+--
+-- 4.2. Design Example I: Sequence Detector 
+--
+-- The first design example is actually a series of FSM designs with progressibely more complex behaviors. Let the input to the circuit to be an active-low pushbutton named "KEY", assuming debounce circuit was used. Output device is 
+-- an active-high "LED". In each problem the sequence to turn the LED on or off is defined differently. Essentially, this is the most basic FSM design problem: the detection of a specific seuqence pattern. 
+--
+-- 4.2.1. COMBINATIONAL CASE 
+--
+-- Problem 1: Press and hold key will turn on LED ; LED is of otherwise
+--
+-- Solution: This requires only an inverter: "LED <= not key"; (key is active low)
+--  
+--    LED <= not key;
+--
+-- Instead of "press and hold", in the following we will refer to such action as mere "press". PRessing the pushbutton in common understanding actually means "press" followed by "release". To accurately model the behavior, we need to
+-- break down the mundane action of "press the pushbutton" into detailed observable actions from the FSM perspective 
+--
+-- 4.2.2. SINGLE EVENT PART I
+--
+--  Problem 2: Press and release KEY (action on release) will toggle on/off of LED
+--
+--  Solution: This behavior can no longer be satisifeid with a combination circuit. First, we must realize that the KEY has two states: press and release. Pressing key once menas that the key is pressed and then released, as shown Fig.4.1.
+--  Since human can rarely push the button more than 10 times per second, we can assume that the KEY = '0' duration is easily in the order of tens of ms. IF our FSM is operated on a 50 MHz clock, then each cycle or state will take only 
+--  20 ns. This means that while holding down KEY for 10 ms, the FSM has gone through 5000 states already! The implication is that we cannot simply check if KEY = '0', but we need to check also if it follows by a KEY = '1' to complete a 
+--  "key press". 
+--
+--          \  \                                                   \  \          
+--           \ (\                                                   \ (\           
+--            \_/                       \  \                         \_/  (release)  
+--                 (not pressed)         \ (\                          
+--            +-+                         \_/  (press)               +-+    
+--            | |                         +-+                        | |   
+--          __|_|__                     __|_|__                    __|_|__ 
+--                                                                   
+--        --------------------------------+ <------- >10 ms -------> +---------------------------
+--  KEY                                   |                          |
+--                                        +--------------------------+
+--
+--                Fig.4.1. KEY input status as the key is pressed and then released. 
+--
+-- Let us see what will happen if we ignore the above and simply check check for KEY='1' and recognize it as one key press: 
+--
+--    If(key = '0') then LED <= not LED; end if; 
+--
+-- The design, when run on a 50 MHz clock, will toggle the LED on and then off 25 million times a second when holding down the KEY. Visually, the LED seems to be turned on but will either be on or off when we finally release the key; because 
+-- we will never know what is the last state of LED when finally KEY = '1'.
+--
+-- Obviously, we cannot simply check for KEY = '0'. Instead we must check for sequence of event such that KEY = '1' followed by KEY = '0' followed by KEY ='1' and then repeat. Fig.4.2 shows the state diagram of such an FSM design. Since we want
+-- the action (turn LED On and  Off ) on the release, we will first check to make sure that KEY ='0'. Once we confirm that (at "wait_for_release" state) KEY = '0', we will wait for KEY = '1'. Once KEY ='1' is detected, we know that the key that
+-- had been pressed is now just being released - so it is time to toggle the LED at the state "release". Note that we do not dwell on the state "release".
+--
+--    								
+--             ^   +------------+  
+--            / \  | LED <= '0';|  
+--           /rst\ +------------+  
+--          +-----+       
+--                 \        --------------------------------------------- 
+--                  \      /                                             \        +-----------------+
+--    		       v . . .v                    . . .                      . . .   | LED <= not LED; |
+--    			   . Wait .     key='0'       . Wait .     key='1'       .      . +-----------------+
+--     			  .  _for_ .---------------->.  _for_ .---------------->. release.
+--    			   . press.                   .release.                  .      . 
+--    			    . . .                      . . .                      . . .   
+--    			    |   ^                      |   ^   
+--    	            |   |                      |   |   
+--                  *---*                      *---*     
+--                 key='1'                    key='0'                    
+--    
+--     Fig.4.2. State diagram of the FSM that toggles the LED when the KEY is pressed and then released. 
+--
+--    ...
+--    type p2 is (wait_for_press, wait_for_release, release);
+--    signal state : p2;
+--    ...
+--    
+--    problem2 : process(clock, reset)
+--    begin
+--       if(reset='0') then
+--          LED <= '0';
+--          state <= wait_for_press;
+--       elsif(clock'event and clock ='1') then
+--          case state is
+--             when wait_for_press =>
+--                if(key='0') then
+--                   state <= wait_for_release;
+--                end if;
+--             when wait_for_release =>
+--                if(key ='1') then
+--                   state <= release;
+--                end if;
+--             when release =>
+--                LED <= not LED;
+--                state <= wait_for_press;
+--             when others =>
+--                state <= wait_for_press;
+--          end case;
+--       end if;
+--    end process;
+--
+-- 4.2.3. SINGLE EVENT PART II
+--
+-- Problem 3: Same as Problem 2 except action on press
+--
+-- Solution: The behaviour now changes a little. The LED is toggled as soon as the key is pressed. Fig.4.3 shows the state diagram of such an FSM. As befre, we wait for KEY = '0'. Once the key is pressed, we enter the "press" state 
+-- and toggle the LED. Unconditionally, we immediately go to the "wait_for_release" state and wait there until KEY = '1' to go back to the "wait_for_press" state. 
+--
+--    								
+--             ^   +------------+  
+--            / \  | LED <= '0';|  
+--           /rst\ +------------+  
+--          +-----+                         key = '1'
+--                 \        --------------------------------------------- 
+--                  \      /                                             \        
+--     		       v . . .v                    . . .                      . . .   
+--     			   . Wait .     key='0'       .     .                    . Wait . 
+--      	      .  _for_ .---------------->. press .----------------> .  _for_ .
+--     			   . press.                   .     .                    .release. 
+--     			    . . .                      . . .                      . . .   
+--     			    |   ^               +-----------------+               |   ^  
+--     	            |   |               | LED <= not LED; |               |   |  
+--                  *---*               +-----------------+               *---*  
+--                  key='1'                                               key='0'
+--     
+--      Fig.4.3. State diagram of the FSM that toggles the LED when the KEY is pressed. 
+--
+--    ...
+--    type p3 is (wait_for_press, press, wait_for_release);
+--    signal state : p3;
+--    ...
+--    
+--    problem3 : process(clock, reset)
+--    begin
+--       if(reset='0') then
+--          LED <= '0';
+--          state <= wait_for_press;
+--       elsif(clock'event and clock ='1') then
+--          case state is
+--             when wait_for_press =>
+--                if(key='0') then
+--                   state <= press;
+--                end if;
+--             when press =>
+--                LED <= not LED:
+--                state <= wait_for_release;
+--             when wait_for_release =>
+--                if(key = '1') then
+--                   state <= wait_for_press;
+--                end if;
+--             when others =>
+--                state <= wait_for_press;
+--          end case;
+--       end if;
+--    end process;
+--
+-- 4.2.4. COMPLEX SEQUENCE
+--
+-- Problem 4: Press and release KEY twice will toggle the on/off of LED. No action between the first and the second "press and release" of the KEY.
+--
+-- Solution: Fig.4.4 shows the state diagram of this FSM. Fig.4.5 is the flowchart version. Notice how "decision" and "action" in the flowchart are translated to states. Not all one decision or one action requires one state. 
+-- We shall see a different example and explanations in the solution to the next problem. Here, since we need to make sure that the key is pressed twice before toglgling the LED, we essentialy double the number of the waiting 
+-- states.
+--
+--             ^   +------------+  
+--            / \  | LED <= '0';|  
+--           /rst\ +------------+  
+--          +-----+       
+--               \                                                                
+--                \                                                                                        +-----------------+
+--                 v . . .                     . . .                     . . .                     . . .   | LED <= not LED; |
+--                 .      .     key='0'       .     .     key='1'       .     .     key='0'       .      . +-----------------+
+--           *----.  wait1 .---------------->. wait2 .---------------->. wait3 .---------------->. press  .
+--    key='1'|     .      .                   .     .                   .     .                   .      . 
+--           *----->. . .                      . . .                     . . .                     . . .   
+--                     ^                       |   ^                     |   ^                      /        
+--                      \                      |   |                     |   |                     /                        
+--                       \                     *---*                     *---*                    /                         
+--                        \                   key='0'       *---*       key='1'                  /
+--                         \                                |   |                               /
+--                          \                               v   |key='0'                       /
+--                           \                              . . .                             /
+--                            \                            .     .                           /
+--                             *--------------------------. wait4 .<------------------------*
+--                                               key='1'   .     . 
+--                                                          . . .  
+--
+--            Fig.4.4. State diagram of the FSM that toggles the LED when the KEY is pressed twice.
+--
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ........................... 
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                             ...........................
+--                                 
+--    Fig.4.5. Flowchart of the FSM that toggles the LED only when the KEY is pressed twice.
+--
+--    ...
+--    type p4 is (wait1, wait2, wait3, press, wait4);
+--    signal state : p4;
+--    ...
+--    
+--    problem4 : process(clock, reset)
+--    begin
+--       if(reset='0') then
+--          LED   <= '0';
+--          state <= wait1;
+--       elsif(clock'event and clock = '1') then
+--          case state is
+--             when wait1 =>
+--                  if(key = '0') then
+--                      state <= wait2;
+--                   end if;
+--             when wait2 =>
+--                   if(key = '1') then
+--                      state <= wait3;
+--                   end if;
+--             when wait3 =>
+--                  if(key = '0') then
+--                     state <= press;
+--                  end if;
+--            when press =>
+--                 LED <= not LED;
+--                 state <= wait4;
+--            when wait4 =>
+--               if(key = '1') then
+--                  state <= wait1;
+--              end if;
+--           when others =>
+--                 state <= wait1;
+--          end case;
+--       end if;
+--    end process;
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

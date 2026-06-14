@@ -1,0 +1,4 @@
+- Question:
+ Write the VHDL process that realization the same conditional assignments as in Problem 10, but as sequential circuit using "if-then-else" statement. 
+	
+- Answer: 

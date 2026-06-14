@@ -1,0 +1,5 @@
+- Question:
+  Continue from Problem 14. Finally, modify the BCD counter from previous problem so it will stop counting by itself when the count reaches 0, i.e. "n0" = "n1" = "n2" = "n3" = "0000". Note that the enable 
+  signal of the original design should be kept untouched.
+  
+- Answer: 

@@ -1,0 +1,10 @@
+
+State Machine - |ex5|SW_state
+Name SW_state.s7_ledblink SW_state.s6 SW_state.s5 SW_state.s4_ledON SW_state.s3 SW_state.s2 SW_state.s1_ledOFF 
+SW_state.s1_ledOFF 0 0 0 0 0 0 0 
+SW_state.s2 0 0 0 0 0 1 1 
+SW_state.s3 0 0 0 0 1 0 1 
+SW_state.s4_ledON 0 0 0 1 0 0 1 
+SW_state.s5 0 0 1 0 0 0 1 
+SW_state.s6 0 1 0 0 0 0 1 
+SW_state.s7_ledblink 1 0 0 0 0 0 1 

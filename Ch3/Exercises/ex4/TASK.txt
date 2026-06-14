@@ -1,0 +1,6 @@
+- Question:
+ From the many RTL view figures in this chapter, we see that Quartus II often use two-input multiplexers to synthesize a multiplexer with more than two set of inputs. Draw a schematic showin a 4-to-1 multiplexer constructed from three
+ 2-to-1 multiplexrs. Show the arrangement of the selecting signals. 
+ 
+ 
+- Answer: 

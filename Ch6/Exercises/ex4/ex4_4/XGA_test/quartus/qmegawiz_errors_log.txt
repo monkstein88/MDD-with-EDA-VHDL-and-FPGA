@@ -1,0 +1,11 @@
+
+
+C:/Users/DevPC/Perforce/MDD_Book/Ch6/Exercises/ex4/ex4_3/XGA_test/ipcores/xga_pll/xga_pll.vhd
+
+Oct 12 11PM:32:13>: Megafunction PLL Intel FPGA IP v18.1 is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted
+
+C:/Users/DevPC/Perforce/MDD_Book/Ch6/Exercises/ex4/ex4_3/XGA_test/ipcores/xga_pll/xga_pll.vhd
+
+Oct 12 11PM:32:16>: Megafunction PLL Intel FPGA IP v18.1 is not listed in any 
+wizard.lst file in the specified library path(s).Wizard launch aborted

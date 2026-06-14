@@ -1,0 +1,29 @@
+-- Problem: 
+-- Design a function to compare three signed number inputs: A, B and C, and return a 2-bit std_logic_vector whose values are defineed as follows: 
+--
+-- 00: A /= B /= C 
+-- 01: A = B or A = C but B /= C  
+-- 10: A /= B or A /= C but B = C 
+-- 11: A = B = C
+--
+-- Answer:
+-- 
+--  function uvals_compare (A, B , C : signed) return std_logic_vector is 
+--     variable res : std_logic_vector(1 downto 0);
+--  begin
+--     If( A = B and B = C ) Then 
+--        res := "11";
+--     Elsif( A /= B or A /= C and B = C ) Then       
+--        res := "10"; 
+--     Elsif( A = B or A = C and B /= C ) Then 
+--        res := "01"; 
+--     Elsif( A /= B and B /= C  and C /= A) Then 
+--        res := "00";
+--     Else 
+--        res := res;
+--     End If; 
+--     return res;
+--  end function; 
+--   
+--
+--

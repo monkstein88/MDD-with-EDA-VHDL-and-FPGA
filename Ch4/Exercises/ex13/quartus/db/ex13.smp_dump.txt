@@ -1,0 +1,10 @@
+
+State Machine - |ex13|FSM
+Name FSM.act3 FSM.wait4 FSM.act2 FSM.wait3 FSM.act1 FSM.wait2 FSM.wait1 
+FSM.wait1 0 0 0 0 0 0 0 
+FSM.wait2 0 0 0 0 0 1 1 
+FSM.act1 0 0 0 0 1 0 1 
+FSM.wait3 0 0 0 1 0 0 1 
+FSM.act2 0 0 1 0 0 0 1 
+FSM.wait4 0 1 0 0 0 0 1 
+FSM.act3 1 0 0 0 0 0 1 

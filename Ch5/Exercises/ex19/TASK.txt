@@ -1,0 +1,5 @@
+ Question/Problem: 
+   Refer to Problem 10 to 12 for similar design techniqeus, modify Ticker display command to "GO" to replace a single key "g" and "STOP" to replace "s". 
+   
+ Solution/Answer:
+ 

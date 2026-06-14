@@ -1,0 +1,8 @@
+- Question:
+ Use VHDL code to describe the circuit in Fig.3.36. The tri-state buffer may be combined with the multiplexer befe it and be described as: 
+ 
+    SRAM_DQ <= ...... when mem_adr(0) = '0' and mem_wr = '1' else 
+	           ...... when mem_adr(0) = '1' and mem_wr = '1' else 
+			   'Z'; 
+		
+- Answer: 

@@ -1,0 +1,5 @@
+- Question:
+ For the FSM from Problem 19, compile the VHDL and use the "State Machine Viewer" under "Tools" -> "Netlist Viewers" to see the state diagram after compilation. Compare the Quartus II generated state diagram 	
+ with the original state diagram in Problem 19. 
+ 
+- Answer: 

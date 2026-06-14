@@ -1,0 +1,53 @@
+{
+	"partitions" : [
+		{
+			"name" : "Top",
+			"pins" : [
+				{
+					"name" : "aout[0]",
+					"strict" : false
+				},
+				{
+					"name" : "aout[1]",
+					"strict" : false
+				},
+				{
+					"name" : "aout[2]",
+					"strict" : false
+				},
+				{
+					"name" : "aout[3]",
+					"strict" : false
+				},
+				{
+					"name" : "aout[4]",
+					"strict" : false
+				},
+				{
+					"name" : "aout[5]",
+					"strict" : false
+				},
+				{
+					"name" : "aout[6]",
+					"strict" : false
+				},
+				{
+					"name" : "ain[1]",
+					"strict" : false
+				},
+				{
+					"name" : "ain[0]",
+					"strict" : false
+				},
+				{
+					"name" : "ain[2]",
+					"strict" : false
+				},
+				{
+					"name" : "ain[3]",
+					"strict" : false
+				}
+			]
+		}
+	]
+}

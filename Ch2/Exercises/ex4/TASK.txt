@@ -1,0 +1,5 @@
+- Question:
+What is the difference betweeen std_logic values of '0' and 'L' ?
+
+
+- Answer: 

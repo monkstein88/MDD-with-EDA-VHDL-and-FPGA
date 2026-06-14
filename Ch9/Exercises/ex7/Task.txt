@@ -1,0 +1,42 @@
+-- Calculate the total memory bits requirement for XGA 1024 x 768 with 8-bit color depth using the design tehncique developed in Problem 6 (ex 6). Can the DE1-SoC (DE10-Standard) accommmodate such design?
+--
+--             X= 0                             . . .                                1023
+--               +----------------------------------------------------------------------+        
+--            Y=0|                                                                      |
+--               +----------------------------------------------------------------------+        
+--              1|                                                                      |
+--               +----------------------------------------------------------------------+
+--             . |                                                                      |
+--               |                                                                      |
+--            .. |                                                                      |
+--               |                                                                      |
+--           ... |                                                                      |
+--               |                                                                      |
+--               |                                                                      |
+--               |                                                                      |
+--               |                            Video Memory 1                            |
+--               |                                                                      |
+--               |                               512 x 1024                             |
+--               |                                                                      |
+--               |                             (512K x 8 RAM)                           |
+--               |                                                                      |
+--           ... |                                                                      |
+--               |                                                                      |
+--            .. |                                                                      |
+--               |                                                                      |
+--             . |                                                                      |
+--               |                                                                      |
+--            511|                                                                      |
+--               +----------------------------------------------------------------------+
+--            512|                                                                      |
+--               |                            Video Memory 2                            |
+--           ... |                                                                      |
+--               |                              128 x 1024                              |
+--            767|                            (128K x 8 RAM)                            |
+--               +----------------------------------------------------------------------+
+--
+--
+--           Fig. 9.15. A 768 x 1024 video memory constructed from a 512 x 1024 and a  128 x 1024  video memory.
+--
+--        This design will use 512K + 128K = 640KB memory, or, to be more specific 5,242,880 bits of memory, which is possible for the DE10-Standard board (Cyclone V - 5CSXFC6D6F31C6) FPGA to accomodate. 
+--        The DE10-Standard board Cyclone V (5CSXFC6D6F31C6) FPGA has a total of 5,662,720 block memory bits.

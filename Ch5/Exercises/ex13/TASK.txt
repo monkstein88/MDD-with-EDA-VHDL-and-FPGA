@@ -1,0 +1,7 @@
+ Question/Problem: 
+  Modify the Ticker Display design in section 5.4 such that the controls are from the arrow keys of the keyboard: left and right arrows for the directions, up arrow for "go" and down arrow for "stop". 
+  HINT: Since x"E0" is naturally ignored, the keypad keys work too. 
+  
+  
+ Solution/Answer:
+ 

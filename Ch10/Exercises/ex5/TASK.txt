@@ -1,0 +1,7 @@
+-- Problem: 
+-- The package "std_logic_1164" has two functions: "rising_edge()" and "falling_edge()". Replace the "(clock'event and clock = '1')" condition with the "rising_edge()" function in any sequential circuit example from the previous chapters and 
+-- see if this makes any difference in the circuit realization. 
+
+
+-- Answer: 
+-- Replacing "(clock'event and clock = '1')" condition with the "rising_edge()" function does not make any difference in the circuit realization, both statements generate the same hardware structure. They are interchangable.

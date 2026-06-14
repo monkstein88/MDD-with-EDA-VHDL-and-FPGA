@@ -1,0 +1,6 @@
+Sequential circtuits are governet by a clock and reset; where clock dictates the discrete time slices for operations
+and reset helps initialize the flip-flops ot their initial values. The initialization of flip-flops is an important
+issue - this can be seend from the "std_logic" 9-value signals definition -where 'U' is used to indicate the content
+a flip-flop before it is initialized.
+
+RLT sequential components include - registers, shift registers and counters. Memories and FSM can also be added.

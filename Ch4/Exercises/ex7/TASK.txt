@@ -1,0 +1,5 @@
+- Question:
+  Design a FSM to receive KEY(2) as the pushbutton input and produces an output to turn LEDG(3) ON or OFF. User will press and release KEY(2) two times to turn ON LEDG(3). Once the LEDG(3) is ON, user will press and release 
+  KEY(2) three times to turn it off. PErform the steps 'a' through 'f' as in previous problems. 
+  
+- Answer: 

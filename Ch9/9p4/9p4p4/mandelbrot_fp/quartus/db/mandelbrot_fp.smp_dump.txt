@@ -1,0 +1,51 @@
+
+State Machine - |Mandelbrot_FP|ZSV
+Name ZSV.z03 ZSV.z02 ZSV.z01 
+ZSV.z01 0 0 0 
+ZSV.z02 0 1 1 
+ZSV.z03 1 0 1 
+
+State Machine - |Mandelbrot_FP|SV
+Name SV.zoom SV.lp16 SV.lp15 SV.lp14 SV.lp13 SV.lp12 SV.lp11 SV.lp10 SV.lp09 SV.lp08 SV.lp07 SV.lp06 SV.lp05 SV.lp04 SV.lp03 SV.lp02 SV.lp01 
+SV.lp01 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+SV.lp02 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 
+SV.lp03 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 
+SV.lp04 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 
+SV.lp05 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 
+SV.lp06 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 
+SV.lp07 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 
+SV.lp08 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 1 
+SV.lp09 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 
+SV.lp10 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 
+SV.lp11 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 
+SV.lp12 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 1 
+SV.lp13 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.lp14 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.lp15 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.lp16 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.zoom 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+
+State Machine - |Mandelbrot_FP|ps2mouse:PS2MOUSE|SV
+Name SV.dr7 SV.dr6 SV.dr5 SV.dr4 SV.dr3 SV.dr2 SV.dr1 SV.dr0 SV.inita SV.init9 SV.init8 SV.init7 SV.init6 SV.init5 SV.init4c SV.init4b SV.init4a SV.init4 SV.init3 SV.init2 SV.init1 SV.init0 
+SV.init0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 
+SV.init1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 
+SV.init2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 1 
+SV.init3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 
+SV.init4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 1 
+SV.init4a 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 
+SV.init4b 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 
+SV.init4c 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 1 
+SV.init5 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 1 
+SV.init6 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 
+SV.init7 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 1 
+SV.init8 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 1 
+SV.init9 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.inita 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr1 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr2 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr3 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr4 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr5 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr6 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+SV.dr7 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 

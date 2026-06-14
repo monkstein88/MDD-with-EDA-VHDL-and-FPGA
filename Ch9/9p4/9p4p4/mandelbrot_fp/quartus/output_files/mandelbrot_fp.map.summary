@@ -1,0 +1,17 @@
+Analysis & Synthesis Status : Successful - Thu Jan 26 23:44:18 2023
+Quartus Prime Version : 18.1.1 Build 646 04/11/2019 SJ Standard Edition
+Revision Name : mandelbrot_fp
+Top-level Entity Name : Mandelbrot_FP
+Family : Cyclone V
+Logic utilization (in ALMs) : N/A
+Total registers : 7384
+Total pins : 63
+Total virtual pins : 0
+Total block memory bits : 2,622,023
+Total DSP Blocks : 24
+Total HSSI RX PCSs : 0
+Total HSSI PMA RX Deserializers : 0
+Total HSSI TX PCSs : 0
+Total HSSI PMA TX Serializers : 0
+Total PLLs : 1
+Total DLLs : 0

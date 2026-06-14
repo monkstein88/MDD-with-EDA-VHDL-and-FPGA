@@ -1,0 +1,7 @@
+ Question/Problem: 
+  The keyboard interface situates between the PS/2 keyboard and the host digital circuit as seen in Fig.5.10. Since keyboard can send data at any time and there is no guarantee that the "host" will always retrieve the "scan code" in time,
+  there is a possibility that a "scan code" may be lost. Assuming that the "host" is using the handshaking protocol to communicate with the keyboard interface. The signal "ack"='1' can be interpreted as the indicator that the "host" has 
+  retrieved the "scan code" and it is now fine to overwrite it. Modify the keyboard interface design such that LEDR(0) is turned on whenever a "scan code" is lost. 
+  
+ Solution/Answer:
+ 

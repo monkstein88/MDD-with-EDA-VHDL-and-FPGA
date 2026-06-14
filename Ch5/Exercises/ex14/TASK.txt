@@ -1,0 +1,6 @@
+ Question/Problem: 
+  Further modify the Ticker Display design such that the ticker display speed is no longer control by the SW(3 downto 0) inputs, but is from the keyboard. The keys '0' to 'F' will represent a hexadecimal 
+  number that replaces SW(3 downto 0).
+  
+ Solution/Answer:
+ 

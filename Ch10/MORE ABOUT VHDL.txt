@@ -1,0 +1,40 @@
+-- 10. MORE ABOUT VHDL
+--
+-- In previous chapters, only part of VHDL features and statements were used in the design examples. This chapter will introduce the rest of the VHDL features and statements. The VHDL was first recognized as an IEEE standard in 1987,
+-- and was revised and finalized in 1993. There were some minor revisions publisshed in year 2000. Even though the FPGA was invented in mid-1980, it's popularity really took off in the 1990's. Primarily due to the increase of FPGA 
+-- size and thus is more useful for practical diigtal designs, as well as the advancement of the EDA software tools. When we compare these time lines, we will understand why so many VHDL features and statements in this chapter are 
+-- simulation related. Without FPGA, the almost immediate implementations and verifications of the digitial designs were not possible. Hence, simulation tools were essential in those days to make sure that the designs are correct  
+-- before embarking on the actual implementations. When the implementations took the form of application-specific integrated circuit (ASIC) or printed circuit board (PCB), the turnaround time is usually months.
+--
+-- VHDL was designed so that it can be used to not only describe digital circuits but, also to instruct the simulation process of the digital circuits. A VHDL simulator is a circuit simulator that takes VHDL codes for both circuit 
+-- descriptions and simulation instructions. Modern EDA tools, such as Quartus II, have different type of simulators. For example, the ModelSim-Altera (ModelSim-Intel) accompanied Quartus II is a netlist simulator. The VHDL code is
+-- first compiled by Quartus II to generate a "netlist" or a list of primitive components such as logic gates, and their interconnections. ModelSim will perform the circuit simulation based on that netlist. ModelSim also has a GUI to 
+-- allow designers to give simulation conditions and instructions. In this case, the ModelSim simulates the actual digital circuit with precise timing characteristics of the circuit when implementing using the target FPGA.
+--
+-- For modern digital designs, we need to make distinctions between the synthesizable and non-synthesizable VHDL features and statements. As already shown in this book, modern digital designers do not need to learn too many VHDL 
+-- features and statements before proceeding to use VHDL for complex digital designs. This is actually a good thing since the emphasis should alwyas be on the digital designs and the description language should simply be the communication 
+-- medium between the designers nad the EDA software tools. 
+--
+-- 
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

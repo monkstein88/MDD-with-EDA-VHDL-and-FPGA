@@ -1,0 +1,86 @@
+-- 10. MORE ABOUT VHDL
+--
+-- In previous chapters, only part of VHDL features and statements were used in the design examples. This chapter will introduce the rest of the VHDL features and statements. The VHDL was first recognized as an IEEE standard in 1987,
+-- and was revised and finalized in 1993. There were some minor revisions publisshed in year 2000. Even though the FPGA was invented in mid-1980, it's popularity really took off in the 1990's. Primarily due to the increase of FPGA 
+-- size and thus is more useful for practical diigtal designs, as well as the advancement of the EDA software tools. When we compare these time lines, we will understand why so many VHDL features and statements in this chapter are 
+-- simulation related. Without FPGA, the almost immediate implementations and verifications of the digitial designs were not possible. Hence, simulation tools were essential in those days to make sure that the designs are correct  
+-- before embarking on the actual implementations. When the implementations took the form of application-specific integrated circuit (ASIC) or printed circuit board (PCB), the turnaround time is usually months.
+--
+-- VHDL was designed so that it can be used to not only describe digital circuits but, also to instruct the simulation process of the digital circuits. A VHDL simulator is a circuit simulator that takes VHDL codes for both circuit 
+-- descriptions and simulation instructions. Modern EDA tools, such as Quartus II, have different type of simulators. For example, the ModelSim-Altera (ModelSim-Intel) accompanied Quartus II is a netlist simulator. The VHDL code is
+-- first compiled by Quartus II to generate a "netlist" or a list of primitive components such as logic gates, and their interconnections. ModelSim will perform the circuit simulation based on that netlist. ModelSim also has a GUI to 
+-- allow designers to give simulation conditions and instructions. In this case, the ModelSim simulates the actual digital circuit with precise timing characteristics of the circuit when implementing using the target FPGA.
+--
+-- For modern digital designs, we need to make distinctions between the synthesizable and non-synthesizable VHDL features and statements. As already shown in this book, modern digital designers do not need to learn too many VHDL 
+-- features and statements before proceeding to use VHDL for complex digital designs. This is actually a good thing since the emphasis should alwyas be on the digital designs and the description language should simply be the communication 
+-- medium between the designers nad the EDA software tools. 
+--
+-- 10.1. COMPILER DIRECTIVES
+--
+-- Besides describing digital circuits, some VHDL statements are intended to communicate with the VHDL compiler. We will call these the "compiler directives", as these are commands to the compilers so the VHDL codes are properly processed. 
+-- In the early days of VHDL, some VHDL statements were designed to directly give commands not to compiler but to the circuit simulators. These are summarized in section 10.1.3. While thse statements are still valied, they are considered 
+-- "non-synthesizable". 
+--
+-- 10.1.1. ASSERT AND REPORT
+--
+-- VHDL provides some statements for compilation time actions. This is particularly useful when creating a parameterized reusable entity. User may inadvertently use a wrong (usually out of range) parameter for design intention. This 
+-- type of error may not be detected by the compiler, and thus may produce an unusable circuit. The "assert" statement will give users a warning during compilation time and may stop the compilation processs altogether. There are four 
+-- "severity" levels: 'note' , 'warning', 'error' and 'failure. If the "severity" clause is omitted, the default value is "error". This will give the compiler a clue to determine whether to stop the further processing. Predefined 
+-- sentences are shown in the compiler's information screen. So, another usage is simply to force the compiler to show on the infirmation screen that the "report "statement has been processed. 
+--
+--    assertion_statement <= [label : ] assert condition 
+--                                     [ report expression ] [ severity expression ];
+--                           
+--    report_statement <= [label : ] report expression [ severity expression ];
+-- 
+--    Type severity_level is (note, warning, error, failure);
+--
+--    assert divisor /= 0
+--           report "Divisor cannot be zero!";
+--            severity failure;
+--
+--
+--    assert(SAMPLE_RATE = 8 or SAMPLE_RATE = 32 or SAMPLE_RATE = 48 or SAMPLE_RATE = 96) 
+--          report "The selected sample rate was not supported."  
+--          severity error;
+--
+--
+-- The "condition" specified after "assert" must be false for the "report" and "severity" to be acted on by the compiler. This is somewhat in reverese of the regular use of Boolean relations in other statements. The second example above 
+-- is from the audio interface design from Chapter 8. In that case, we allow only four possible sample rate frequencies as listed. If the input "SAMPLE_RATE" does not match any one of them, the pre-define statement in "report" is printed 
+-- out by the compiler on the information window and the compilation process is stopped. 
+--
+-- 10.1.2. DATA RELATED 
+--
+-- The "access" type was defined similar to a pointer in high-level programming languages such that it is used to refer to other objects. The uses of "access" type are restricted to variables. This type is not synthesizable. 
+--
+--    Access_type_definition <= 
+--             access subtype_indication
+--
+--
+--    type days is (sun, mon, tues); 
+--    signal DOW : days; 
+--    type days_ptr is access days;
+--
+--
+-- VHDL has an "alias" declaration allowing designers to use alternate names for signals or variables. We have used this in previous chapters for clock and reset signals. 
+--
+--    Alias_declaration <= 
+--          alias alias_designator [ : subtype_indication ] is name [ signature ]; 
+--
+--    alias clock : std_logic is Clock_50;
+--    alias reset : std_logic is KEY(0);
+--
+-- A "subtype" is a restricted version of the "base type". For example, the "type" integer includes negative numbers, zero and positive numbers. Use "integer" as the base type, the subtype "natural" is defined as integer but with a limited 
+-- range of 0 to largest positive number. Similarly, a subtype "positive" is defined so it excludes 0.  In the following examples, "integer'high" means the highest values of "integer". The 'high suffix is called and attribute. We will see this 
+-- in the next section. 
+--
+--    Subtype_declaration <=   
+--           subtype identifier is subtype_indication; 
+--
+--
+--    Subtype_indication <= 
+--            [ resolution_function_name ] type_mark [ constraint ]
+--
+--    subtype NATURAL is integer range 0 to integer'high; 
+--    subtype POSITIVE is integer range 1 to integer'high;
+--

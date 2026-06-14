@@ -1,0 +1,1 @@
+-- For SXGA display, the resolution is 1280 x 1024, see Fig. 6.2 and 6.3. How to modify the PS/2 mouse interface so "mouse_x" nad "mouse_y" can still be used as the coordinate for any pixel on a SXGA screen? Note that 1280 > 2^10.

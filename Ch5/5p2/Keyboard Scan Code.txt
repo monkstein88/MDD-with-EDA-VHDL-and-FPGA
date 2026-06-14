@@ -1,0 +1,1819 @@
+-- 5. PERSONAL SYSTEM/2 (PS/2) KEYBOARD
+--
+-- Personal Syste/2 (PS/2) is the legacy port for keyboard and mouse devices created by IBM for their personal computer (PC) systems. PS/2 is essentially a two-wire serial communication protocol with data  
+-- and clock signals. PS/2 is capable of operating in simplex (uniderictional or one-way) or duplex (bidirectional or two-way) mode. This chapter will focus on the PS/2 keyboard with simplex mode communication.
+-- The topics on the PS/2 mouse device and duplex mode communication will be introduced in Chapter 9. The purpose here is to introduce the serial communication interface and use this opportunity to show a 
+-- variety of methods for multiple FSMs to communicate to each other. 
+--
+-- 5.1. PS/2 Protocol 
+--
+-- In modern applications, PS/2 usually refers to its physical connector and serial data format. Almost all modern keyboards are made with USB connectors but most can use a USB-to-PS2 adapter and connect to 
+-- a PS/2 port. There is no longer any standard of how many keys on the keyboard. The microprocessor on the keyboard still encodes the key presses into "scan codes" which is a de-facto standard. 
+--
+-- 5.1.1. PHYSICAL CONNECTORS 
+--
+-- The PS/2 physical connector is a 6-pin mini-DIN connector. Fig.5.1 shows the pin outs of a PS/2 connector and how the pins are allocated in DE1 board. The original PS/2 connector used only four pins for 
+-- VCC, GND, DAT and CLK. This leaves two pins unused. On DE1-SoC and DE2-115 boards, theses two unused pins are utilized to support the second PS/2 device. Fig.5.2 is from DE2-115 schematic showing how two 
+-- PS/2 ports are actually supported. DE1-SoC has an identical design to support two PS/2 ports as shown in Fig.5.3. For DE1-SoC and DE2-115, a Y-adapter is required to split the two PS/2 ports externally. 
+-- As we can see from these figures, physically, the PS/2 communication is based on two signal lines: PS2_DAT and PS2_CLK. The PS2_DAT is for transmitting data serially, and PS2_CLK is the clock signal to 
+-- synchronize the serial data. 
+--
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--                                                                                                                                                               
+--               Fig.5.1. PS/2 interface for DE1.                                   Fig.5.2. PS/2 interface for DE2-115.                         Fig.5.3. PS/2 interface for DE1-SoC.
+--
+--
+-- 5.1.2. SERIAL DATA FORMAT
+--
+-- Fig.5.4 illustrates the PS/2 communication protocol. The PS2_CLK and PS2_DAT remain high when inactive. To begin the transmission, keyboard will start the PS2_CLK and pull down PS2_DAT indicating a "start" bit. In the 
+-- subsequent cycles of PS2_CLK, the 8-bit data are sent one bit at a time starting from LSb or bit 0. After all eight bits have been sent, parity bit is sent and finally a "stop" bit that pull PS2_DAT back to high. After 
+-- the stop bit, PS2_CLK also stops and remains at high until the transmission ofr the next 8-bit data. When user presses and releases the keys on the keyboard, "scan codes" are transmitted. Often a scan code consists of 
+-- more than one bytes. Regardsless, the trasnmission will be carried out one byte at a time as shown in Fig.5.4. 
+--
+--          -----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +---------
+--   PS2_CLK     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     
+--               +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     
+--      
+--        ---\             /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /-----------------
+--  PS2_DAT   x   start   x   Bit 0   x   Bit 1   x   Bit 2   x   Bit 3   x   Bit 4   x   Bit 5   x   Bit 6   x   Bit 7   x  parity   x   stop   
+--             \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/  
+--
+--                                                 Fig.5.4. PS/2 device to host communication.
+--
+-- 5.1.3. KEYBOARD INTERFACE DESIGN
+--
+-- The main function of the keyboard interface is to adhere to the serial data format shown in Fig.5.4, and convert the serial data to parallel one byte data. However, the keyboard often sends a sequence of bytes to indicate
+-- keyboard status. The keyboard interface is designed to handle a a two-wire handshaking with signals: "ready" and "ack". The handshaking is used to inform that a new byte has been received. For example, when we press the 
+-- space bar, a scan code x"29" is sent by the keyboard. However, if the user continue to hold the space bar down, the keyboard will continue to send x"29" at a fixed interval, usually in tens of milli-seconds. If we simply 
+-- look at the received data we will see the same x"29" without knowing that a new x"29" has been received. The handshaking is used to inform the "host" or the main FSM the arrival of the new data. 
+--
+-- Fig.5.5 shows the funcitonal block diagram of the keyboard interface. The inputs are: "reset", "PS2DATA" , "PS2CLK" and and "ack". The signal "reset" is the master reset signal defined here as active high. "PS2DATA" and 
+-- "PS2CLK" are the "PS2_DAT" and the "PS2_CLK" from the PS/2 port, as in shown Fig.5.4. The "ack" is the handshaking signal from the "host". The outputs are "scan_code" and "ready". The "scan_code" output is the one byte 
+-- received from the keyboard. The "ready" is the handshaking signal send to the "host". First, we use the "debouncer" circuit, as seen in previous chapter, to filter the PS/2 clock signal. After travelling a few feet from 
+-- the keyboard to the DE board the PS/2 clock signal will need reconditioning to restore the sharpnes of its rising edge for the the "receiver". The "receiver" uses filtered clock "ps2clkd" as its clock to receive the 
+-- "ps2data" one bit at a time according to the serial data format shown in Fig.5.4. The "receiver" receives the serial data and fill up the output "rxbuf" one bit at a time. The output, "rxbuf" is not accessible by the "host",
+-- as we don't want the "host" to access the half-baked data. The actual output for the "host" to access is the "scan_code" register, as shown in Fig.5.5. The contents of this register is updated only when the "stop" bit is 
+-- received, indicating the completion of the transmission of one data byte. Finally, the handshaking is handled by one flip-flop as shown Fig.5.5. When "receiver" completes its reception of one byte of data, it will update the
+-- "scan_code" register and pull the signal "done" from 0 to 1. The rising edge of the signal "done" will load the constant '1' to the handshaking flip-flop and make "ready" = '1'. This indicates that a new byte has been received
+-- to the "host". When the "host" access the data, it should make "ack" = '1' to inform the keyboard interface that the new data has been retrieved. In the keyboard interface design, the "ack" is used as the reset signal to 
+-- the handshaking flip-flop. Therefore, when "ack" = '1', it forces "ready" = '0', and prepares for the reception of the next "scan_code" byte.
+-- The handshaking is used to inform the "host" or the main FSM the arrival of the new data.
+--
+--                                                 receiver
+--                                    +--------------------------------+  8    +-----+     8
+--                                    |                          rxbuf |--/--->|D    |-----/-----> scan_code
+--        reset --------------------->| reset                          |       |     |
+--                                    |                                |       +-----+
+--       PS2_DATA ------------------->| ps2data                        |       +-----+
+--                                    |                                | '1'---|D    |----> ready
+--       PS2_CLK  ----|debounce| ---->| ps2clkd                        |       |     |
+--                                    |                           done |-------|>    |
+--                                    +--------------------------------+       +-----+
+--                                                                                |     handshaking
+--          ack   ----------------------------------------------------------------+    
+--            
+--                        Fig.5.5. Functional block diagram of the keyboard interface cicuit.
+--
+-- The following is the "keyboard.vhd" describing the circuit shown in Fig.5.5. Note that the "handshaking" flip-flop is describing in a process called "handshaking". The "recever" uses a variable called "index" to specify
+-- the internal states. When "index" = -1, the "receiver" is in an idle state since both "ps2clkd" and "ps2data" stay at '1'. As soon as "ps2data" = '0', the "index" is incremented and "ps2data" is stored in the appropriate bit 
+-- position in "rxbif" according to "index". The statement: 
+--
+--    rxbuf(index) <= ps2data; 
+--
+-- is another approach to describe a multiplexer structure. Signal "rxbuf" has been declared as "std_loigc_vector", and we know that "std_logic_vector" is an array of "std_loigc". Therefore, we may use "rxbuf(index)" to directly 
+-- access the desired bit positon. However, "index" must be declared as in integer. 
+--
+--    ENTITY keyboard IS 
+--       GENERIC(
+--         CLOCK_FREQ   : integer  := 50_000_000; -- DE10-Standard Board - CLK0P (50MHz) : FPGA clock :
+--         CLOCK_PERIOD : time     := 20.000ns   -- equivalent to FPGA clock - time period
+--       );
+--       PORT(
+--          clock : in std_logic;
+--          reset : in std_logic; 
+--    	  scan_code : out std_logic_vector(7 downto 0);
+--     	  ready : out std_logic;
+--    	  ack   : in  std_logic;
+--    	  ps2clk : in std_logic;
+--    	  ps2data : in std_logic
+--       );
+--    END ENTITY;
+--
+--    ARCHITECTURE keyboard OF keyboard IS 
+--       signal rxbuf   : std_logic_vector(7 downto 0);
+--       signal done    : std_logic;
+--       signal ps2clkd : std_logic;
+--    BEGIN 
+--    
+--       clk_debounce : entity work.debounce generic map(CYCLES => 8)
+--                                              port map(pin => ps2clk, output => ps2clkd, clock => clock);
+--
+--       ---------------------------------------------------------------------------------------------------------------------
+--       -- Handshaking signal handling
+--       -- READY goes high when a new byte is recorded.
+--       -- READY goes low when ack goes high.
+--       ---------------------------------------------------------------------------------------------------------------------
+--       handshaking : process(ack, done) is 
+--       --
+--       begin 
+--          if(ack = '1') then 
+--    	     ready <= '0';
+--    	  elsif(done'event and done = '1') then -- on the rising edge of "done" 
+--    	     ready <= '1';
+--          end if;
+--       end process handshaking;
+--    
+--       receiver: process(ps2clkd, reset) is 
+--          -- -1 => start bit, 0-7 => data bits, 8 => parity bit, 9 => stop bit 
+--    	  variable index : integer range -1 to 9 := -1;
+--       begin 
+--          if(reset = '1') then 
+--    	    index := -1; -- go into 'idle' state
+--    		rxbuf <= (others => '0'); -- empty buffer
+--    	    scan_code <= (others => '0'); -- empty scan code byte
+--    		done <= '0';
+--    	  elsif(ps2clkd'event and ps2clkd = '1') then  -- "ps2data" is sampled on the rising edge of "ps2clock"
+--            if(index = -1) then -- idle condition
+--    		   if(ps2data = '0') then -- start bit = 0
+--    		       index := index + 1;
+--    		   end if;
+--    		   done <= '0'; 
+--    		elsif(index >= 0 and index <8) then -- data bits
+--              rxbuf(index) <= ps2data;
+--    		  index := index + 1;
+--            elsif(index = 8) then  -- parity bit
+--    		  index := index + 1; -- just ignore parity bit
+--    		elsif(index = 9) then
+--    		  if(ps2data = '1') then -- stop bit = 1
+--                 done <= '1';
+--                 scan_code <= rxbuf; 
+--                 index := -1;
+--    		  end if;
+--            end if;			 
+--          end if;
+--       end process receiver;
+--    END ARCHITECTURE keyboard_RTL;
+--
+--
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--                                                             
+--               Fig.5.6. RTL view of the keyboard interface ciruit   
+--
+-- Fig.5.6 shows the RTL view of the keyboard interface circuit after compilation by Quartus II. The circuit is complex enough so we cannot see any detail clearly. However, we may easily see a column of eight multiplexers in the middle 
+-- whose outputs are fed to a subsequent larger multiplexer. The eight multiplexers are the results from the description mentioned above, using "index" to locate the bit position for the serial data. 
+--
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--                                            
+--     Fig.5.7. The close-up view of the "handshaking" handling flip-flop. 
+--
+-- Fig.5.7 shows the detailed view of the "handshaking" flip-flop. This flip-flop is shown on the lower right corner of Fig.5.6. As we can see here that the VHDL description mentioned above produced the exact same circuit as in the original 
+-- design. When describing circuit in VHDL, we must always start with an original design. Once the VHDL is compiled, we will know if the VHDL codes have been correctly written since we may check the resulting hardware circuit against the 
+-- original design. 
+--
+-- 5.2. Keyboard Scan Code 
+--
+-- A PS/2 keyboard uses a non-standard "scan code", as shown in Fig.5.8. Unfortunately, the assignemnts of theese scan codes are neither systematic nor regular. Most keys are assigned with one-byte scan codes while some have multi-byte scan 
+-- codes. The scan codes are not the whole picture as we will see in the following section. The microprocessor on the keyboard will send a byte sequence based on the scan code, to inform the status: key being pressed, key continues to be 
+-- pressed, and key being released. Previous design example of detecting sequence will be applied here. Instead of detecting the sequence of changes in a 1-bit signal, we need to detect the changes in the sequence of bytes. The actual layout 
+-- of a keyboard may be slightly different from the one shown Fig.5.8, but the alphabet keys will always be at the same locations. This type of keyboard layout is known as the "QWERTY". 
+-- 
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--                                    
+--                           Fig.5.8. Scan code assignments of typical PS/2 keyboard. 
+--
+-- 
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

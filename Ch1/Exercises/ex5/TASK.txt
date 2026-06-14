@@ -1,0 +1,4 @@
+- Question:
+From DE1-SoC's schematic, compare its LEDs, SWs, and KEYs with those in DE1 and DE2-boards.
+
+- Answer: 

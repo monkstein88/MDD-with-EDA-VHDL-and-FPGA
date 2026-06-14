@@ -1,0 +1,2024 @@
+-- 5. PERSONAL SYSTEM/2 (PS/2) KEYBOARD
+--
+-- Personal Syste/2 (PS/2) is the legacy port for keyboard and mouse devices created by IBM for their personal computer (PC) systems. PS/2 is essentially a two-wire serial communication protocol with data  
+-- and clock signals. PS/2 is capable of operating in simplex (uniderictional or one-way) or duplex (bidirectional or two-way) mode. This chapter will focus on the PS/2 keyboard with simplex mode communication.
+-- The topics on the PS/2 mouse device and duplex mode communication will be introduced in Chapter 9. The purpose here is to introduce the serial communication interface and use this opportunity to show a 
+-- variety of methods for multiple FSMs to communicate to each other. 
+--
+-- 5.1. PS/2 Protocol 
+--
+-- In modern applications, PS/2 usually refers to its physical connector and serial data format. Almost all modern keyboards are made with USB connectors but most can use a USB-to-PS2 adapter and connect to 
+-- a PS/2 port. There is no longer any standard of how many keys on the keyboard. The microprocessor on the keyboard still encodes the key presses into "scan codes" which is a de-facto standard. 
+--
+-- 5.1.1. PHYSICAL CONNECTORS 
+--
+-- The PS/2 physical connector is a 6-pin mini-DIN connector. Fig.5.1 shows the pin outs of a PS/2 connector and how the pins are allocated in DE1 board. The original PS/2 connector used only four pins for 
+-- VCC, GND, DAT and CLK. This leaves two pins unused. On DE1-SoC and DE2-115 boards, theses two unused pins are utilized to support the second PS/2 device. Fig.5.2 is from DE2-115 schematic showing how two 
+-- PS/2 ports are actually supported. DE1-SoC has an identical design to support two PS/2 ports as shown in Fig.5.3. For DE1-SoC and DE2-115, a Y-adapter is required to split the two PS/2 ports externally. 
+-- As we can see from these figures, physically, the PS/2 communication is based on two signal lines: PS2_DAT and PS2_CLK. The PS2_DAT is for transmitting data serially, and PS2_CLK is the clock signal to 
+-- synchronize the serial data. 
+--
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--       ......................................................             ......................................................       ......................................................
+--                                                                                                                                                               
+--               Fig.5.1. PS/2 interface for DE1.                                   Fig.5.2. PS/2 interface for DE2-115.                         Fig.5.3. PS/2 interface for DE1-SoC.
+--
+--
+-- 5.1.2. SERIAL DATA FORMAT
+--
+-- Fig.5.4 illustrates the PS/2 communication protocol. The PS2_CLK and PS2_DAT remain high when inactive. To begin the transmission, keyboard will start the PS2_CLK and pull down PS2_DAT indicating a "start" bit. In the 
+-- subsequent cycles of PS2_CLK, the 8-bit data are sent one bit at a time starting from LSb or bit 0. After all eight bits have been sent, parity bit is sent and finally a "stop" bit that pull PS2_DAT back to high. After 
+-- the stop bit, PS2_CLK also stops and remains at high until the transmission ofr the next 8-bit data. When user presses and releases the keys on the keyboard, "scan codes" are transmitted. Often a scan code consists of 
+-- more than one bytes. Regardsless, the trasnmission will be carried out one byte at a time as shown in Fig.5.4. 
+--
+--          -----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +---------
+--   PS2_CLK     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     |     
+--               +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     +-----+     
+--      
+--        ---\             /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /---------\ /-----------------
+--  PS2_DAT   x   start   x   Bit 0   x   Bit 1   x   Bit 2   x   Bit 3   x   Bit 4   x   Bit 5   x   Bit 6   x   Bit 7   x  parity   x   stop   
+--             \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/ \---------/  
+--
+--                                                 Fig.5.4. PS/2 device to host communication.
+--
+-- 5.1.3. KEYBOARD INTERFACE DESIGN
+--
+-- The main function of the keyboard interface is to adhere to the serial data format shown in Fig.5.4, and convert the serial data to parallel one byte data. However, the keyboard often sends a sequence of bytes to indicate
+-- keyboard status. The keyboard interface is designed to handle a a two-wire handshaking with signals: "ready" and "ack". The handshaking is used to inform that a new byte has been received. For example, when we press the 
+-- space bar, a scan code x"29" is sent by the keyboard. However, if the user continue to hold the space bar down, the keyboard will continue to send x"29" at a fixed interval, usually in tens of milli-seconds. If we simply 
+-- look at the received data we will see the same x"29" without knowing that a new x"29" has been received. The handshaking is used to inform the "host" or the main FSM the arrival of the new data. 
+--
+-- Fig.5.5 shows the funcitonal block diagram of the keyboard interface. The inputs are: "reset", "PS2DATA" , "PS2CLK" and and "ack". The signal "reset" is the master reset signal defined here as active high. "PS2DATA" and 
+-- "PS2CLK" are the "PS2_DAT" and the "PS2_CLK" from the PS/2 port, as in shown Fig.5.4. The "ack" is the handshaking signal from the "host". The outputs are "scan_code" and "ready". The "scan_code" output is the one byte 
+-- received from the keyboard. The "ready" is the handshaking signal send to the "host". First, we use the "debouncer" circuit, as seen in previous chapter, to filter the PS/2 clock signal. After travelling a few feet from 
+-- the keyboard to the DE board the PS/2 clock signal will need reconditioning to restore the sharpnes of its rising edge for the the "receiver". The "receiver" uses filtered clock "ps2clkd" as its clock to receive the 
+-- "ps2data" one bit at a time according to the serial data format shown in Fig.5.4. The "receiver" receives the serial data and fill up the output "rxbuf" one bit at a time. The output, "rxbuf" is not accessible by the "host",
+-- as we don't want the "host" to access the half-baked data. The actual output for the "host" to access is the "scan_code" register, as shown in Fig.5.5. The contents of this register is updated only when the "stop" bit is 
+-- received, indicating the completion of the transmission of one data byte. Finally, the handshaking is handled by one flip-flop as shown Fig.5.5. When "receiver" completes its reception of one byte of data, it will update the
+-- "scan_code" register and pull the signal "done" from 0 to 1. The rising edge of the signal "done" will load the constant '1' to the handshaking flip-flop and make "ready" = '1'. This indicates that a new byte has been received
+-- to the "host". When the "host" access the data, it should make "ack" = '1' to inform the keyboard interface that the new data has been retrieved. In the keyboard interface design, the "ack" is used as the reset signal to 
+-- the handshaking flip-flop. Therefore, when "ack" = '1', it forces "ready" = '0', and prepares for the reception of the next "scan_code" byte.
+-- The handshaking is used to inform the "host" or the main FSM the arrival of the new data.
+--
+--                                                 receiver
+--                                    +--------------------------------+  8    +-----+     8
+--                                    |                          rxbuf |--/--->|D    |-----/-----> scan_code
+--        reset --------------------->| reset                          |       |     |
+--                                    |                                |       +-----+
+--       PS2_DATA ------------------->| ps2data                        |       +-----+
+--                                    |                                | '1'---|D    |----> ready
+--       PS2_CLK  ----|debounce| ---->| ps2clkd                        |       |     |
+--                                    |                           done |-------|>    |
+--                                    +--------------------------------+       +-----+
+--                                                                                |     handshaking
+--          ack   ----------------------------------------------------------------+    
+--            
+--                        Fig.5.5. Functional block diagram of the keyboard interface cicuit.
+--
+-- The following is the "keyboard.vhd" describing the circuit shown in Fig.5.5. Note that the "handshaking" flip-flop is describing in a process called "handshaking". The "recever" uses a variable called "index" to specify
+-- the internal states. When "index" = -1, the "receiver" is in an idle state since both "ps2clkd" and "ps2data" stay at '1'. As soon as "ps2data" = '0', the "index" is incremented and "ps2data" is stored in the appropriate bit 
+-- position in "rxbif" according to "index". The statement: 
+--
+--    rxbuf(index) <= ps2data; 
+--
+-- is another approach to describe a multiplexer structure. Signal "rxbuf" has been declared as "std_loigc_vector", and we know that "std_logic_vector" is an array of "std_loigc". Therefore, we may use "rxbuf(index)" to directly 
+-- access the desired bit positon. However, "index" must be declared as in integer. 
+--
+--    ENTITY keyboard IS 
+--       GENERIC(
+--         CLOCK_FREQ   : integer  := 50_000_000; -- DE10-Standard Board - CLK0P (50MHz) : FPGA clock :
+--         CLOCK_PERIOD : time     := 20.000ns   -- equivalent to FPGA clock - time period
+--       );
+--       PORT(
+--          clock : in std_logic;
+--          reset : in std_logic; 
+--    	  scan_code : out std_logic_vector(7 downto 0);
+--     	  ready : out std_logic;
+--    	  ack   : in  std_logic;
+--    	  ps2clk : in std_logic;
+--    	  ps2data : in std_logic
+--       );
+--    END ENTITY;
+--
+--    ARCHITECTURE keyboard OF keyboard IS 
+--       signal rxbuf   : std_logic_vector(7 downto 0);
+--       signal done    : std_logic;
+--       signal ps2clkd : std_logic;
+--    BEGIN 
+--    
+--       clk_debounce : entity work.debounce generic map(CYCLES => 8)
+--                                              port map(pin => ps2clk, output => ps2clkd, clock => clock);
+--
+--       ---------------------------------------------------------------------------------------------------------------------
+--       -- Handshaking signal handling
+--       -- READY goes high when a new byte is recorded.
+--       -- READY goes low when ack goes high.
+--       ---------------------------------------------------------------------------------------------------------------------
+--       handshaking : process(ack, done) is 
+--       --
+--       begin 
+--          if(ack = '1') then 
+--    	     ready <= '0';
+--    	  elsif(done'event and done = '1') then -- on the rising edge of "done" 
+--    	     ready <= '1';
+--          end if;
+--       end process handshaking;
+--    
+--       receiver: process(ps2clkd, reset) is 
+--          -- -1 => start bit, 0-7 => data bits, 8 => parity bit, 9 => stop bit 
+--    	  variable index : integer range -1 to 9 := -1;
+--       begin 
+--          if(reset = '1') then 
+--    	    index := -1; -- go into 'idle' state
+--    		rxbuf <= (others => '0'); -- empty buffer
+--    	    scan_code <= (others => '0'); -- empty scan code byte
+--    		done <= '0';
+--    	  elsif(ps2clkd'event and ps2clkd = '1') then  -- "ps2data" is sampled on the rising edge of "ps2clock"
+--            if(index = -1) then -- idle condition
+--    		   if(ps2data = '0') then -- start bit = 0
+--    		       index := index + 1;
+--    		   end if;
+--    		   done <= '0'; 
+--    		elsif(index >= 0 and index <8) then -- data bits
+--              rxbuf(index) <= ps2data;
+--    		  index := index + 1;
+--            elsif(index = 8) then  -- parity bit
+--    		  index := index + 1; -- just ignore parity bit
+--    		elsif(index = 9) then
+--    		  if(ps2data = '1') then -- stop bit = 1
+--                 done <= '1';
+--                 scan_code <= rxbuf; 
+--                 index := -1;
+--    		  end if;
+--            end if;			 
+--          end if;
+--       end process receiver;
+--    END ARCHITECTURE keyboard_RTL;
+--
+--
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--       ............................................................................
+--                                                             
+--               Fig.5.6. RTL view of the keyboard interface ciruit   
+--
+-- Fig.5.6 shows the RTL view of the keyboard interface circuit after compilation by Quartus II. The circuit is complex enough so we cannot see any detail clearly. However, we may easily see a column of eight multiplexers in the middle 
+-- whose outputs are fed to a subsequent larger multiplexer. The eight multiplexers are the results from the description mentioned above, using "index" to locate the bit position for the serial data. 
+--
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--              ....................................................
+--                                            
+--     Fig.5.7. The close-up view of the "handshaking" handling flip-flop. 
+--
+-- Fig.5.7 shows the detailed view of the "handshaking" flip-flop. This flip-flop is shown on the lower right corner of Fig.5.6. As we can see here that the VHDL description mentioned above produced the exact same circuit as in the original 
+-- design. When describing circuit in VHDL, we must always start with an original design. Once the VHDL is compiled, we will know if the VHDL codes have been correctly written since we may check the resulting hardware circuit against the 
+-- original design. 
+--
+-- 5.2. Keyboard Scan Code 
+--
+-- A PS/2 keyboard uses a non-standard "scan code", as shown in Fig.5.8. Unfortunately, the assignemnts of theese scan codes are neither systematic nor regular. Most keys are assigned with one-byte scan codes while some have multi-byte scan 
+-- codes. The scan codes are not the whole picture as we will see in the following section. The microprocessor on the keyboard will send a byte sequence based on the scan code, to inform the status: key being pressed, key continues to be 
+-- pressed, and key being released. Previous design example of detecting sequence will be applied here. Instead of detecting the sequence of changes in a 1-bit signal, we need to detect the changes in the sequence of bytes. The actual layout 
+-- of a keyboard may be slightly different from the one shown Fig.5.8, but the alphabet keys will always be at the same locations. This type of keyboard layout is known as the "QWERTY". 
+-- 
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--      ....................................................................................................
+--                                    
+--                           Fig.5.8. Scan code assignments of typical PS/2 keyboard. 
+--
+-- 5.2.1. MAKE AND BREAK CODES
+--
+-- Fig.5.9 shows the scan code sequence being sent by the keyboard when the user hits or presses the "Enter" key. The PS/2 keyboard sends a "make code" when the key is pressed: x"5A" for "Enter" is sent from keyboard to the "host". When the key
+-- is released, a "break code" is sent. The break code is formed by adding x"F0" in front of the make code. Thus, when "Enter" key is released, two consecutive bytes x"F0" and x"5A" are sent from the keyboard in that order. If one continues to 
+-- hold down "Enter" key, the keyboard will continue (with a fixed interval of few hundred ms) to send the make code x"5A". When designing a digital circuit that uses keyboard as the input device, the make and break code sequences can be 
+-- utilized to create the desired human-to-machine interfacing touch-and-feel. For example, we may decide that an action will take place as soon as the key is hit. We may also postpone the action until the key is released. We may use the break 
+-- code to determine whether the key has been released. Contuining to hold a a key after it is pressed, will continue to producee the same make code in a fixed interval. The repeat rate depends on the keyboard's design. Most keyboards will allow
+-- the "host" to send command to program the repeating interval.
+--
+-- There are several two-byte scan codes where x"E0" is always the first byte in the "make code". In these cases, the "break code" will have three bytes and x"F0" is the second byte. For example, the down arrow key make code is x"E0" folllowed
+-- by x"72", and the break code is x"E0" followed by x"F0" followed by x"72".
+--                                                                                                                         
+--                     \  \                                                                                                   \  \          
+--                      \ (\                                                                                                   \ (\           
+--                       \_/                       \  \                                                                         \_/  (release)  
+--                            (not pressed)         \ (\                                                                          
+--                       +-+                         \_/  (press)     ...   (continue to press)    ...                          +-+
+--        "Enter" key    | |                         +-+                                                                        | |   
+--                     __|_|__                     __|_|__                                                                    __|_|__ 
+--                                                                                                                            
+--                                               /---------\                     /---------\               /---------\      /---------\ /---------\ 
+--      Scan_code ------------------------------x   x"5A"   x-----    ...    ---x   x"5A"   x---   ...  --x   x"5A"   x----x   x"F0"   x   x"5A"   x-------
+--                                               \---------/                     \---------/               \---------/      \---------/ \---------/ 
+--                                                                                                                         
+--                           Fig.5.9. Scan code sequences indicating the "make" and the "break" of user sections. 
+--         
+-- 5.2.2. SIMPLE INTERFACE DESIGN EXAMPLE
+--
+-- The "keyboard.vhd" interface design handles the reception of the PS/2 "scan" codes. We will now design the "host" (keyboard_basic.vhd) that will deal with the "make" and "break" codes sequences. As shown in Fig.5.10, the keyboard interface sits
+-- between the PS/2 keyboard and the host. Therefore, the host will need only to communicate with the keyboard interface via handshaking to receive the current scan code. 
+--
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--           ....................................................................................................
+--                                 
+--            Fig.5.10. Keyboard interface circuit sits between the PS/2 keyboard and the host digital circuit.  
+--
+-- The first example uses the characteristics of the "make code" and "break code" to determine the moment of "key releases". Fig.5.11 is the state diagram of this FSM with just one state variable "status". By checking the scan code x"F0" we want to 
+-- shift in the scan code to the display buffer (disp_buf) only for the one byte right after x"F0". With only very few exceptions, the byte that follows x"F0" is usually the same as the make code itself. From users' point of view the display ( 
+-- this example will display the contents of "disp_buf" on the six 7-segment display on the DE10-STANDARD board) is updated only after a key is released; ignoring the initial key stroke and the continuing pressing of the same key. Even though the 
+-- keyboard interface was designed with handshaking capability, in this design we will not use handshaking. By allowing only the scan code at the last part of a break code, we guarantee that one key press will result in one byte being included into 
+-- the display. To ignore the handshaking, we will not mention "ready" in the component instantiation of the "keyboard" interfaace. However, since "ack" is an input to the keyboard interface, we cannot simply ignore it. Here ,we connect it to a 
+-- constant '1'.
+--                                                                                                                                                   . . .                       
+--            	                                                                                                                                   .       .                     
+--             ^                                                                                                                                  .   rst   .    
+--            / \                                                                                                                                  .       .                     
+--           /rst\                                                                                                                                   . . .                       
+--          +-----+                 scan_code = x"F0"                                                                                                  |                         
+--                 \         ----------------------------------                                                            *-------------------------->|                         
+--                  \       /                                  \                                                           |                           |                         
+--                   v. . ./                                    . . .                                                      |                           v                         
+--                  .      .        scan_code /= x"F0"         .     .------+                                              |                    --------------     true               
+--                 .\status .<------------------------------->.status .     | scan_code = x"F0"                            |                   /   status ?   \----------------------------------------*                 
+--                  .      .                                   .     .<-----+                                              |                   \              /                                        |
+--                    . . .                                     . . .                                                      |                    --------------                                         |
+--                   |   ^                                       +--------------------------------+                        |                           |                                               |
+--                   |   |                                       | Shift in scan_code to disp_buf |                        |                           | false                                         |
+--                   *---*                                       +--------------------------------+                        |                           |                                               |
+--              scan_code /= x"F0"                                                                                         |                           v                                               v
+--                                                                                                                         |          no       -----------------                   no       ----------------------  
+--                         Fig.5.11. State diagram of keyboard_basic.                                                      |<-----------------/  Start ='1' ?   \             *------------/ scan_code /= x"F0" ? \ 
+--                                                                                                                         |                  \                 /             |            \                      / 
+--                                                                                                                         |                   -----------------              |             ----------------------  
+--                                                                                                                         |                           |                      |                        |    
+--                                                                                                                         |                           | yes                  |                        | yes
+--                                                                                                                         |                           v                      |                        v    
+--                                                                                                                         |             +---------------------------+        |      +--------------------------------+   
+--                                                                                                                         |             |     Status <= ~ status    |        |      |     Status <= ~ status         |   
+--                                                                                                                         |             +---------------------------+        |      | Shift in scan_code to disp_buf |    
+--                                                                                                                         |                           |                      |      +--------------------------------+
+--                                                                                                                         |                           |                      |                        |
+--                                                                                                                         |                           v                      v                        |
+--                                                                                                                         *---------------------------*----------------------*------------------------*
+--                                                                                                                                                                                    
+--                                                                                                                                           Fig.5.12. Flowchart view of keyboard_basic.                                                          
+--        
+-- Fig.5.12 shows the algorithmic view in a flowchart of this sequential circuit design. Since there is only two states we do not need to describe this circuit using the typical FSM infrastructure. Instread, we may use a straightforward "IF-THEN" 
+-- statement to describe the behavior. In this case, the flowchart is much closer to what eventually is described in the VHDL codes.        
+--        
+--    ENTITY keyboard_basic IS        
+--       GENERIC(    
+--         CLOCK_FREQ   : integer  := 50_000_000; -- DE10-Standard Board - CLK0P (50MHz) : FPGA clock :    
+--         CLOCK_PERIOD : time     := 20.000ns   -- equivalent to FPGA clock - time period    
+--       );    
+--       PORT(    
+--          CLOCK_50M : IN STD_LOGIC;    
+--    	  KEY : IN STD_LOGIC_VECTOR(3 downto 0);    
+--    	  HEX0, HEX1, HEX2, HEX3 : OUT std_logic_vector(6 downto 0);    
+--    	  ps2_clk : in std_logic;    
+--    	  ps2_dat : in std_logic    
+--       );    
+--    END ENTITY keyboard_basic;    
+--        
+--    ARCHITECTURE simple_ps2 OF keyboard_basic IS     
+--       signal scan_code: std_logic_vector(7 downto 0);    
+--       signal disp_buf : std_logic_vector(15 downto 0);    
+--       signal status : boolean;    
+--    BEGIN     
+--       ps2keyboard : entity work.keyboard     
+--         port map(         
+--           clock => CLOCK_50M,         
+--    	   reset => not KEY(0),         
+--    	   scan_code => scan_code,         
+--           ack => '1', -- Force ack = '1' and ignore "ready"         
+--           ps2clk => ps2_clk,         
+--           ps2data => ps2_dat         
+--    	 );         
+--                 
+--       display0 : entity work.sevenseg port map(disp_buf(3 downto   0), HEX0);         
+--       display1 : entity work.sevenseg port map(disp_buf(7 downto   4), HEX1);         
+--       display2 : entity work.sevenseg port map(disp_buf(11 downto  8), HEX2);         
+--       display3 : entity work.sevenseg port map(disp_buf(15 downto 12), HEX3);         
+--             
+--       Receive_and_Shift : PROCESS(CLOCK_50M, KEY(0)) IS         
+--       --       |                           |                         
+--       BEGIN       |                           |                         
+--          IF(KEY(0) = '0') THEN -- KEY0 is the reset button       *---------------------------*                         
+--             disp_buf <= x"0000";
+--    		 status <= false;
+--    	  ELSIF(CLOCK_50M'event AND CLOCK_50M = '1') THEN 
+--    	     if(status = false) then 
+--    		    if(scan_code = x"F0") then 
+--    			   status <= not status;
+--    			end if;
+--    	     elsif(scan_code /= x"F0") then 
+--    		    status <= not status;
+--                disp_buf <= disp_buf(7 downto 0) & scan_code;	    
+--    		 end if;   
+--    	  END IF;
+--    	  
+--       END PROCESS;
+--       
+--    END ARCHITECTURE simple_ps2;
+--
+-- Fig.5.13 is the RTL view of the aobve design after compilation. The first block on the left is the keyboard interface. The output "ready" is not even mentioned in the component instantiation and therefore is not shown here that 
+-- a constant '1' is connected to the input "ack". The "IF-THEN" statement in process is realized using several multiplexers, a comparator, and two registers. 
+--
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--                               
+--                               Fig.5.13. RTL view of Keyboard_basic
+--
+-- 5.3. Handshaking and Decision Making
+--
+-- Handshaking is a common name given to any technique that allows two or more digital circuits or systems to communicate with each other using signal wires. Usually only few wires are involved. The handshaking protocol is the 
+-- descriptions of the sequence of actions from all digital circuits invovled. The handshaking protocol is the descriptions of the sequence of actions from all digital circuits involved. Again, the sequence of event is the crucial 
+-- factor here. 
+--
+-- 5.3.1. TWO-WIRE HANDSHAKING 
+--
+-- The "keyboard.vhd" was designed with a two-wire handshaking with signals: ready and ack. The actions or protocol between the host and the keyboard interface are show in Fig.5.14 and broken down the summarize to:
+--   (1.) When the keyboard interface received a new data form the PS/2 interface , it will pull "ready" to high. 
+--   (2.) Then the "host", when detecting "ready" = '1', can read in the valid data: "scan_code" . 
+--   (3.) After the latest new scan code has been fetched, the host should pull "ack" to high to inform the keyboard interface that the data has been read.
+--   (4.) The keyboard interface will then pull down "ready" 
+--   (5.) Finally, the "host" will also pull down "ack" when it detects "ready" = '0'.
+--
+-- We have seen how the keyboard interface (keyboard.vhd) handle the handshaking in the previous sections. We will now demonstrate how to implement the handshaking for the "host" FSM.
+--
+--
+--                     +----------------------------------------+ (4.)
+--   ready        (1.) |                                        | 
+--         ------------+\                                       +-------------------------------------
+--                       \                                      ^           \    
+--                        |                                    /             \
+--                        |                                ---               |
+--                        |                              /                   |
+--                        |                        (3.) +--------------+     \  
+--  ack                   v                             |              |      v (5.)
+--         ----------------- - - - - - - - - - - - - - -+              +-------------------------
+--                      (2.)                                                  
+--
+--                  Fig.5.14. Handshaking protocol implemented in keyboard interface.
+--
+-- In the previous example "keyboard_basic.vhd", we accept the last part (byte) of the break code into the display and thereby avoiding multiple entries to the display buffer from one key press. However, that method creates an awkward
+-- behavior since the display is updated only on the key relesae. This is not what a user typically expects. But, by using handshaking signals properly, we can clearly determine the three scenarios as shown in Fig.5.9: press, continue 
+-- to press and release. This will allow the digital curcuit to be designed to suit the user's expectation.
+--
+-- 5.3.2. HANDSHAKING WITH KEYBOARD INTERFACE
+--
+-- To communicate with the keyboard interface properly, our "host" must behave in the following way:
+--   1. Wait for "ready" = '1' to indicate that a new scan code is available.
+--   2. Once "ready" = '1' is detected, the "host" will fetch and scan code and process it according to the application needs.
+--   3. Send "ack" = '1' back to keyboard interface so as to reset " ready" back to '0'.
+--   4. Wait for "ready" = '0' to signal the recognition of "ack" = '1' by the keyboard interface.
+--   5. Force "ack" = '0' when the "host" detects "ready" = '0'.
+--
+-- Fig.5.15 shows the flowchart of the above behavior or sequence of actions. The decisions or actions related to the above five steps, and also correspond to the five steps depicted in Fig.5.14 are clearly marked. Step 2 in in this case 
+-- will require some complex decisions and actions for the given application. Fig.5.16 is the state diagram version of the same design. In this case, some actions are conditionally carried out and therefore these actions are associated with 
+-- the transition arcs not with the states. 
+--
+--                              . . .                                                                                                                                                              
+--                            .       .   +----------------+                                                                                                 +------------+                    
+--                           .   rst   .  | ack <= '0'     |                                                                                                 | ack <= '0' |                             . . .   
+--                            .       .   | break <= false |                                                                                                 +------------+              ready = 0     .      .<----* 
+--                              . . .     +----------------+                                                                              *-----------------------------------------------------------.  rdy2  .    | ready = 1  
+--                                |                                                                                                      /                                                             .      .-----*        
+--    *-------------------------->|                                                                                                     /                                                                . .^.         
+--    |                           |                                                                                                    /                            +----------------+                       \ 
+--    |                           v     (1.)                                                                          ^               /                             | break <= false |                        \
+--    |         = '0'      --------------                                                                            / \             /                              +----------------+                         \
+--    *<------------------/    Ready ?   \                                                                          /rst\           /                         *---------------------------------------------*   \   +------------+
+--    |                   \              /                                                                         +-----+         /                         /                                               \   \  | ack <= '1' |
+--    |                    --------------                                                                                 \       /                   break /                                                 \   \ +------------+
+--    |                           |                                                                                        \     /                         /                       +-------------------+       \   \
+--    |                           | = '1'                                                                                   \. .v.                     . . .                . . .  | shift in scan_code|        v. . .   
+--    |                           |                                                                                         .v     .     ready='1'    .      .             .      .+-------------------+        .      . 
+--    |      . . . . . . . . . . .|. . . . . . . . . . . . . . . . . . . . . . . . . . . . .                               .  rdy1  .--------------->.  chk1  .---------->.  chk2  .-------------------------->.  ack1  .
+--    |      .(2.)                |                                                        .                                .      .                  .      .   ~break    .      .      scan_code /= x"F0"     .      . 
+--    |      .                    v                                                        .                                 . . .                     . . .                . . .                                .^ . .   
+--    |      .             --------------       true       +----------------+              .                                 ^    |                           scan_code = x"F0" \                                /   
+--    |      .            /    break ?   \---------------->| break <= false |-------*      .                                 |    |                                              *------------------------------*    
+--    |      .            \              /                 +----------------+       |      .                                 |    |                                                      +----------------+
+--    |      .             --------------                                           |      .                                 *----*                                                      | break <= true  |                                        
+--    |      .                    |                                                 |      .                                ready='0'                                                    +----------------+                                  
+--    |      .                    | false                                           |      .                                                                                                                        
+--    |      .                    |                                                 |      .                                            Fig.5.16. The state diagram view of keyboard_handshaking. 
+--	  |  	 .                    v                                                 |      .
+--	  |  	 .             --------------       = x"F0"    +----------------+       |      .
+--	  |  	 .            /  scan_code ? \---------------->| break <= true  |------>*      .
+--	  |  	 .            \              /                 +----------------+       |      .
+--	  |  	 .             --------------                                           |      .
+--	  |  	 .                    |                                                 |      .
+--	  |  	 .                    | /= x"F0"                                        |      .
+--    |      .                    |                                                 |      .
+--	  |  	 .                    v                                                 |      .
+--	  |  	 .   +--------------------------------+                                 |      .                   
+--	  |  	 .   | Shift in scan_code to disp_buf |                                 |      .                   
+--	  |  	 .   +--------------------------------+                                 |      .                   
+--	  |  	 .                    |                                                 |      .                   
+--	  |      .                    *<------------------------------------------------*      .                   
+--	  |      .                    |                                                        .                   
+--	  |      . . . . . . . . . . .|. . . . . . . . . . . . . . . . . . . . . . . . . . . . .                   
+--    |                           v                                                                            
+--    |                   +----------------+                                                                   
+--    |                   |   ack <= '1'   | (3.)                                                              
+--    |                   +----------------+                                                                   
+--    |                           |                                                                            
+--    |            *------------->*                                                                            
+--    |            |              |                                                                            
+--    |            |              v                                                                            
+--    |            | ='1'  -------------- (4.)                                                                 
+--    |            *------/   Ready ?    \                                                                     
+--    |                   \              /                                                                     
+--    |                    --------------                                                                      
+--    |                           |                                                                            
+--    |                           | = '0'                                                                      
+--    |                           |                                                                            
+--    |                           v                                                                            
+--    |                   +----------------+                                                                   
+--    |                   |   ack <= '1'   | (5.)                                                              
+--    |                   +----------------+                                   
+--    |                           |
+--    |                           |
+--    *---------------------------*
+--
+--                  Fig.5.12. Algorithm or flowchart view of keyboard_handshaking.                                 
+--
+-- In this example, we will again use a 16-bit "disp_buf" to show the scan codes on the 7-segment displays. The only difference is in the circuit behaviour. This design will put the new scan code on the display as soon as the user has
+-- pressed or hit the key. If the user continues to hold down the same key, the repeating  scan code will be displayed as well. However, when the user releases the key, the break code will not be displayed, i.e. both x"F0" and x"29"
+-- are not displayed as they are part of the break code sequence. As seen from Fig.5.15, such be behaviour is accomplished by creating a boolean signal (flag) called "break". We sometimes refer to such type of Boolean signal as "flag".
+-- To detect the two-byte break code sequence, we set "break" initially to false. If we receive x"F0" as the scan code, Boolean variable "break" is set to true. Therefore, when the second byte of the two-byte break code sequence is 
+-- received, "break" = true and we may ignore that byte. Of course, we need to reset "break" back to false at this time.
+--
+-- This method works fine for any two-byte break code sequence, but not for the three-byte break code sequence. For example, the scan code for the right arrow key is a two-byte sequence - x"E0" followed by x"74". The break code for the
+-- right arrow key is a three-byte sequence of: x"E0" , x"F0" and x"74". When we press and immediately release the right arrow key the sequemce we will receive is : x"E0" , x"74" , x"E0", x"F0" and x"74". In the below program, we wiil 
+-- display only the first bytes, or four hexadecima digits, the display will show "74E0".
+--
+--    ENTITY keyboard_handshaking IS 
+--       GENERIC(
+--          CLOCK_FREQ   : integer  := 50_000_000; -- DE10-Standard Board - CLK0P (50MHz) : FPGA clock :
+--          CLOCK_PERIOD : time     := 20.000ns   -- equivalent to FPGA clock - time period
+--       );
+--       PORT(
+--          CLOCK_50M : IN STD_LOGIC;
+--    	    KEY : IN STD_LOGIC_VECTOR(3 downto 0);
+--    	    HEX0, HEX1, HEX2, HEX3 : OUT std_logic_vector(6 downto 0);
+--    	    ps2_clk : in std_logic;
+--    	    ps2_dat : in std_logic
+--       );
+--    END ENTITY keyboard_handshaking;
+--
+--   ARCHITECTURE FSM_ps2 OF keyboard_handshaking IS 
+--      signal scan_code  : std_logic_vector(7 downto 0);
+--      signal disp_buf   : std_logic_vector(15 downto 0);
+--      signal ready, ack : std_logic;
+--      
+--      TYPE state IS (rdy1, chk1, chk2, ack1, rdy2);
+--      SIGNAL SV : state;
+--   BEGIN 
+--      ps2keyboard : entity work.keyboard 
+--        port map(
+--        clock => CLOCK_50M,
+--        reset => not KEY(0),
+--        scan_code => scan_code,
+--        ready => ready,
+--        ack => ack, 
+--        ps2clk => ps2_clk,
+--        ps2data => ps2_dat
+--      );
+--
+--		display0 : entity work.sevenseg port map(disp_buf(3 downto   0), HEX0);
+--      display1 : entity work.sevenseg port map(disp_buf(7 downto   4), HEX1);
+--      display2 : entity work.sevenseg port map(disp_buf(11 downto  8), HEX2);
+--      display3 : entity work.sevenseg port map(disp_buf(15 downto 12), HEX3);
+--
+--     Receive_and_Shift : PROCESS(CLOCK_50M, KEY(0)) IS
+--       variable break : boolean;
+--     BEGIN
+--        IF(KEY(0) = '0') THEN -- KEY0 is the reset button
+--           disp_buf <= x"0000";
+--     	 SV <= rdy1;
+--     	 break := false;
+--     	 ack <= '0';
+--       ELSIF(CLOCK_50M'event AND CLOCK_50M = '1') THEN 
+--          CASE SV IS  
+--             WHEN rdy1 =>
+--     		  if(ready = '1') then 
+--     		     SV <= chk1;
+--     		  else 
+--     		     ack <= '0';
+--     		  end if;
+--     		WHEN chk1 =>
+--     		   if(break) then -- check if we are in the release button state break code
+--                    SV <= ack1; 
+--                    break := false;
+--                 else 
+--                    SV <= chk2;
+--                 end if;				  
+--             WHEN chk2 =>
+--     		   if(scan_code /= x"F0") then -- do not display scan codes that are break code.
+--     		      disp_buf <= disp_buf(7 downto 0) & scan_code;
+--                 else				  
+--     		      break := true;
+--                end if;
+--                SV <= ack1;
+--     		WHEN ack1 =>
+--     		   ack <= '1';
+--     		   SV <= rdy2; 
+--             WHEN rdy2 => 
+--     		   if(ready = '0') then 
+--     		      ack <= '0';
+--     			  SV <= rdy1;
+--     		   end if;
+--     		WHEN OTHERS =>
+--                 SV <= rdy1;
+--           END CASE;			   
+--       END IF;
+--     END PROCESS;
+--
+--   END ARCHITECTURE FSM_ps2;
+--
+-- Fig.5.17 show the RTL view of the above design after compilation. When we use enumeration type to declare a state variable and use it in a "CASE-WHEN" statement, Quartus II will recognize it as an FSM. At the RTL view, the FSM 
+-- is represented by a yellow box. Double clock on the box will show the state machine view of the FSM, as shown in Fig.5.18. In Fig.5.18 there is only one transition arc from state "chk2" to state "ack1". However, in Fig.5.16 there 
+-- are two transition arcs. This is because in Fig.5.16 the actions that associated with the transition between "chk2" and "act1" have two posibilities. However, in Fig.5.18, only the pure state transition is shown and noaction was 
+-- involved. 
+--
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--                               
+--                                      Fig.5.17. RTL view of Keyboard_handshaking
+--
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--                               
+--                            Fig.5.18. State machine view of the "receive_and_shift" process. 
+--
+-- 5.3.3. USING SHIFT REGISTER TO DETECT BREAK CODES
+--
+-- In the previous example, we use a boolean variable or flag "break" to indicate the detection of x"F0", the leading byte of a break code. Alternatively, we may implement this using a shift register or a FIFO. The following is a modified
+-- version of that of keyboard_handshaking.vhd. First, a new signal "code_fifo" is defined as a 16-bit register. It is in fact a two-byte FIFO where "code_fifo(15 downto 8)" is the older byte and "code_fifo(7 downto 0) is the new byte. 
+-- Notice that the "break" flag in Example 5.3.2 is gone. Instead of checking the "break" flag, at "chk1", we simply perform the FIFO operation by shifting in the new scan_code. At "chk2" , all we need is to make sure that the older byte 
+-- is not x"F0" to distingquish between the make and break codes.
+--
+--    ARCHITECTURE FIFO OF keyboard_handshaking IS 
+--       signal scan_code: std_logic_vector(7 downto 0);
+--       signal code_fifo: std_logic_vector(15 downto 0); --Two-byte FIFO
+--       signal disp_buf : std_logic_vector(15 downto 0);
+--       signal ready, ack : std_logic;
+--       
+--       TYPE state IS (rdy1, chk1, chk2, ack1, rdy2);
+--       SIGNAL SV : state;
+--    BEGIN   
+--      ......................
+--      Receive_and_Shift : PROCESS(CLOCK_50M, KEY(0)) IS
+--      --
+--      BEGIN
+--         IF(KEY(0) = '0') THEN -- KEY0 is the reset button
+--            disp_buf <= x"0000";
+--      	 SV <= rdy1;
+--      	 ack <= '0';
+--        ELSIF(CLOCK_50M'event AND CLOCK_50M = '1') THEN 
+--           CASE SV IS  
+--              WHEN rdy1 =>
+--      		  if(ready = '1') then 
+--      		     SV <= chk1;
+--      		  else 
+--      		     ack <= '0';
+--      		  end if;
+--      		WHEN chk1 =>
+--      		   code_fifo <= code_fifo(7 downto 0) & scan_code;
+--                  SV <= chk2;			   
+--              WHEN chk2 =>
+--      		   if(code_fifo(7 downto 0) /= x"F0" and code_fifo(15 downto 8)/=x"F0") then 
+--                    disp_buf <= disp_buf(7 downto 0) & scan_code;
+--      		   end if;
+--      		   SV <= ack1;
+--      		WHEN ack1 =>
+--      		   ack <= '1';
+--      		   SV <= rdy2; 
+--              WHEN rdy2 => 
+--      		   if(ready = '0') then 
+--      		      ack <= '0';
+--      			  SV <= rdy1;
+--      		   end if;
+--      		WHEN OTHERS =>
+--                  SV <= rdy1;
+--            END CASE;			   
+--        END IF;
+--      END PROCESS;
+--    END ARCHITECTURE FIFO;
+--
+-- The FIFO above can also be implmenented as a register file as mentioned in previous chapter. Also, we may use the FIFO structure to handle the 
+-- multi-byte san codes. For example: 
+--   
+--    ........
+--    Type FIFO is array(0 to 2) of std_logic_vector(7 downto 0);
+--    signal code_fifo: FIFO;
+--    .........
+--    
+--    
+--    ...
+--        ......
+--          WHEN chk1 =>
+--   		   code_fifo <= scan_code & code(0 to 1); 
+--                SV <= chk2;
+--   		WHEN chk2 =>
+--   		   if(code_fifo(1) = x"F0") then 
+--   		      ...           -- A one-byte break code 
+--   		   elsif(code_fifo(1) = x"E0") then 
+--   		      ...           -- A two-byte make code
+--                elsif( code_fifo(2) = x"E0" and code_fifo(1) = x"F0" ) then 
+--   		      ...           -- A two-byte break code 
+--   		   else 
+--   		      ...           -- A one-byte make code
+--     ........
+--    ...	   
+--   
+--   
+-- In this example, the "code_fifo(0)" is the newest entry and "code_fifo(2)" is the oldest. The shift direction is opposite to that in the previous example.
+--
+-- 5.4. Ticker Display Example
+--
+-- Not all application requires the "host" to make a distinction between the make and the break codes. The design example here is a ticker display, whose functional block diagram is shown in Fig.5.19. 
+-- The display buffer, "disp_buf", is 64-bit long but only the first 16 bits are shown on the 7-segment displays. The "sevenseg" was modified to "sevenseg_mod" such that some hexadecimal numbers 
+-- are displayed as characters. Hence, we may see "disp_buf" as storing a 16 character long phrase or sentence. Since we can only display four of the 16 characters at a time, the content of 
+-- "disp_buf" will be rotated with a speed determined by the "slow_clock". The FSM2: "Ticker_display" controls the rotation of the contents of "disp_buf". We may use the PS/2 keyboard to control the 
+-- display: to pause or to go, as well as selecting the rotating direction. The FSM1: "Rcv_from_keyboard" will communicate with the keyboard interface to receive the scan codes and check for 
+-- the command keys to generate two control signals: "direction" and "go".
+--
+-- Following are the detailed specifications for the ticker display design:
+-- 
+--  # From the keyboard:
+--     - "G" for go, which will start the ticker display rolling;
+--     - "S" for stop or pause;
+--     - "L" and "R" control the ticker display rotating direction. Note that the change of direction will not occur until the display is back at its initial position. Initially the display is rotating left.
+--
+--  # The circuit "sevenseg_mod.vhd" has the following modifications:
+--     - "0010" or x"2" maps to 'P',
+--     - "0011" or x"3" maps to 'n',
+--     - "1001" or x"9" maps to 'g' , and 
+--     - "0000" or x"0" is blank
+--
+--  # The pre-stored phrase is: x"F29A0EDA0DE51930"; or should read as "FPgA EdA dESIgn ". The pattern for '5' is read as letter 'S' and '1' as letter 'I'. 
+--           
+--                              display_clock                         Ticker_display
+--                            +----------------+                    +----------------+            +---+                    +--------------+
+--                            |                |    slow_clock      |                |            |   |           +------->| sevenseg_mod |----> HEX0
+--   KEY(0) --------------*-->| reset          |------------------->|                |            | d |           |        +--------------+
+--                        |   |                |                    |                |            | i |           |        +--------------+
+--   CLOCK_50M -------*---|-->| clock          |                    |      FSM2      |      64    | s |    16     +------->| sevenseg_mod |----> HEX1
+--                    |   |   |                |                    |                |------/---->| p |-----/---->|        +--------------+ 
+--                    |   |   |                |                    |                |            | _ |           |        +--------------+
+--  SW(3 downto 0) ---|---|-->|                |                    |                |            | b |           +------->| sevenseg_mod |----> HEX2
+--                    |   |   |                |                    |                |            | u |           |        +--------------+ 
+--                    |   |   +----------------+                    +----------------+            | f |           |        +--------------+
+--                    |   |                                           ^           ^               |   |           +------->| sevenseg_mod |----> HEX3
+--                    |   |                                           |           |               +---+                    +--------------+ 
+--                    |   |                                           |           |
+--                    |   |                                    +-----------+   +-----+
+--                    |   |                                    | direction |   |  go | 
+--                    |   |                                    +-----------+   +-----+ 
+--                    |   |                                           |           |
+--                    |   |            Keyboard                       |           |
+--                    |   |        +----------------+                 |           |
+--                    |   |        |                |                 |           |
+--                    |   +------->| reset          |              +----------------+
+--                    |            |                |    ready     |                | 
+--                    +----------->| clock          |------------->|                |
+--                                 |                |              |                | 
+--                                 |                |     ack      |      FSM1      |
+--                  PS2_clk  ----->| ps2clk         |<-------------|                |
+--                                 |                |              |                |
+--                  PS2_dat  ----->| ps2data        |  scan_code   |                | 
+--                                 |                |------/------>|                | 
+--                                 +----------------+      8       +----------------+
+--                                                                 Rcv_from_keyboard
+--                                                             
+--     
+--                                     Fig.5.19. Functional Block Diagram of the Ticker Display Design
+--
+-- The functional block diagram shows four major blocks: "display_clock", "Ticker_display" , "Rcv_from_keyboard", "keyboard". This does not mean we need to construct these blocks in separate VHDL and treat 
+-- them as separate component. In fact, since "keyboard.vhd"  has been pre-built, it will be the only major block that is in a spearate VHDL file and will be used as a component. The other two components 
+-- included in this design are: "debounce" and "sevenseg_mod". The "debounce" circuit is the same as the one in the previous chapter. However, it is not shown in Fig.5.19 because it is inside the "keyboard"
+-- block.
+--  
+-- 5.4.1. MODIFIED HEX-TO-SEVENSEG 
+-- 
+-- As specified above, we modify the "sevenseg.vhd" for the inputs : x"0", x"2", x"3" and x"9"; and call the new file "sevenseg_mod.vhd". Fig.5.20 shows the RTL view of this modified hex-to-sevenseg converter. 
+-- Note:  This is the 7-segment decoder for the 4 digit HEX displays. This purely a combinational circuit and therefore has no "clock" or "reset" and no register in the circuit.
+--
+--    ENTITY sevenseg_mod IS 
+--      PORT(
+--        ain  : IN  std_logic_vector(3 DOWNTO 0);
+--        aout : OUT std_logic_vector(6 DOWNTO 0)
+--      );
+--    END ENTITY sevenseg_mod;
+--    
+--    
+--    ARCHITECTURE decoder OF sevenseg_mod IS 
+--    ---
+--    BEGIN     --gfedcba
+--       aout <= "1000000" when ain = x"0" else -- 0 --> blank
+--               "1111001" when ain = x"1" else -- 1
+--    		   "0100100" when ain = x"2" else -- 2 --> P
+--    		   "0110000" when ain = x"3" else -- 3 --> n
+--    		   "0011001" when ain = x"4" else -- 4
+--    		   "0010010" when ain = x"5" else -- 5
+--    		   "0000010" when ain = x"6" else -- 6
+--    		   "1111000" when ain = x"7" else -- 7
+--    		   "0000000" when ain = x"8" else -- 8
+--    		   "0011000" when ain = x"9" else -- 9 --> g
+--    		   "0001000" when ain = x"A" else -- A
+--    		   "0000011" when ain = x"B" else -- B
+--    		   "1000110" when ain = x"C" else -- C
+--    		   "0100001" when ain = x"D" else -- D
+--    		   "0000110" when ain = x"E" else -- E
+--    		   "0001110" when ain = x"F" else -- F
+--    		   "1111111" ; -- default case   
+--    		   
+--    END ARCHITECTURE decoder;
+--
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--         ....................................................................................................
+--                               
+--                        Fig.5.20. RTL view of the modified hex-to-sevenseg converter. 
+--
+-- 5.4.2. SLOW CLOCK GENERATOR
+--
+-- The following VHDL code describes a frequency generator with external input to control the output frequency. This design uses two layers of counters: "loopcount" and "switchcount". 
+-- The first layer counter uses "loopcount" to count from 0 to 1999999. This means that it takes 2000000 cycles for "loopcount" to go back to 0 and to increment "switchcount" by 1. 
+-- Assuming that the frequency of the input "clock" is f [MHz], then "switchcount" is being incremented at frequency f/2000000 [MHz]. When we use the 50 [MHz] clock available on the 
+-- DE10-STANDARD board, the "switchcount" is being incremented at 25 [Hz]. The second layer counter "switchcount" will count from 0 to "SW(3 downto 0)". The variable "switchcount" was 
+-- declared as "integer range 0 to 15" and therefore was realized as a 4-bit number, as shown in Fig.5.21. When "SW(3 downto 0)" = x"0", then "switchcount >= unsigned(SW(3 downto 0))"
+-- is always true. Therefore, "switchcount" will stay at 0 and "slow_clock" is being toggled between '0' and '1' at 25 [Hz]. The frequency of "slow_clock" is thus 25/2 [Hz] = 12.5 [Hz]
+-- and duty cycle of 50%. When "SW(3 downto 0)" = x"7", then "switchcount" counts from 0 to 7 and then back to 0. The "slow_clock" is being toggled between '0' and '1' when "switchcount"
+-- goes from 7 back to 0 or at 25/8 [Hz]. The frequency of "slow_clock" is thus 25/16 [Hz] = 1.5625 [Hz], and with a duty cycle of 50%.
+--
+-- The condition "switchcount >= usigned(SW(3 downto 0))" is used to accomodate the exertnal inputs to determine the output's frequency. If we use "switchcount = usngined(SW(3 downto 0))"
+-- instead, we may create a situtation where user changes the value of "SW(3 downto 0)" say from 9 to 3, while "switchcount" = x"4". Since the "equal to" comparison will not find a match,
+-- "switchcount" will continue to be incremented from x"4" to x"F" and then finally back to x"0". Since "switchcount" is a 4-bit signal, it can only hold values up to x"F". A match is 
+-- found when eventually "switchount" = x"3". This creates a prolong gap when changing the "switchcount" values. 
+--
+--     display_clock : PROCESS(CLOCK_50M, KEY(0)) IS 
+--        variable loopcount : integer range 0 to 2000000;
+--        variable switchcount : integer range 0 to 15;
+--     BEGIN
+--        IF(KEY(0) = '0') THEN 
+--           loopcount := 0;
+--     	  switchcount := 0; 
+--     	  slow_clock <= '0';
+--        ELSIF(CLOCK_50M'event AND CLOCK_50M = '1') THEN 
+--           if(loopcount >= 1999999) then 
+--     	        loopcount := 0;
+--     		    if(switchcount >= UNSIGNED(SW(3 downto 0))) then 
+--     		       slow_clock <= not slow_clock;
+--     			   switchcount := 0;
+--     	        else 
+--     		       switchcount := switchcount + 1;
+--     		    end if;
+--    	 else 
+--    	    loopcount := loopcount + 1;   
+--           end if;
+--        END IF;
+--     END PROCESS;
+--
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--     ....................................................................................................
+--                           
+--                    Fig.5.21. Frequency generator with external frequency selection inputs.
+--
+-- 
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

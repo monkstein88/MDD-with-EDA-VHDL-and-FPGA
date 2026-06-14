@@ -1,0 +1,38 @@
+-- Problem: 
+-- Assuming that a component called "DFF" was designed to describe a 1-bit D flip-flop whose entity declaration is as follows: 
+-- 
+-- Entity DFF is port(
+--    D   : IN  std_logic;
+--    Clk : IN  std_logic;
+--    EN  : IN  std_logic; 
+--    Q   : OUT std_logic);
+-- 
+-- Use the "generate" statement to generate a 32-bit data register with inputs: DATA(31 downto 0), clock, and write_enable, and output Q(31 downto 0). 
+--
+--
+-- Answer:
+--
+-- LIBRARY IEEE;
+--    Use IEEE.std_logic_1164.all; 
+-- 
+-- ENTITY DATA_REG_32BIT IS 
+--    Port( DATA  : IN  STD_LOGIC_VECTOR(31 downto 0);
+--          CLOCK : IN  STD_LOGIC;
+--          WREN  : IN  STD_LOGIC;
+--          Q     : OUT STD_LOGIC_VECTOR(31 downto 0));
+-- 
+-- END ENTITY;
+-- 
+-- ARCHITECTURE RTL OF DATA_REG_32BIT IS 
+-- -- 
+-- BEGIN 
+--    DATA_REG : For i In 0 To 31 Generate
+--    Begin
+--       entity work.DFF port map(D => DATA(i), Clk => CLOCK, EN => WREN, Q => Q(i) ) ; 
+--    End Generate 
+-- END ARCHITECTURE;
+--
+--
+--
+--
+--

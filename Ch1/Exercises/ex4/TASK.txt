@@ -1,0 +1,4 @@
+- Question:
+From DE2-115's schematic, verify that DE2-115 is similarly designed for its LEDs, SWs, and KEYs s in DE1 board.
+
+- Answer: 

@@ -1,0 +1,4 @@
+- Question:
+  Design a "programmable" stopwatch such thatwhen SW(0) = '0', it operates as the original stopwatch design presented in section 4.3, when SW(0) = '1', it behaves like Problem 17. 
+  
+- Answer: 

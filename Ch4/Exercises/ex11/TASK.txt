@@ -1,0 +1,5 @@
+- Question:
+  Change the "Clock_Gen" design so it generates a 1 kHz clock instead of 100 Hz clock. The signal name "clk_100" sould be changed to "clk_1k". Compile and program this modified design. The four 7-segment displays 
+  will now show a time range of 0.000 to 9.000 seconds.
+  
+- Answer: 

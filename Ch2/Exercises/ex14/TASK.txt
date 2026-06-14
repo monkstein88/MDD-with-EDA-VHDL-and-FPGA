@@ -1,0 +1,5 @@
+- Question:
+ A logic circuit is described in VHDL in a combination of "entity declaration" and "architecture body". Write just the entity and architecture parts for a circuit name "testing" with 
+ one input, a, and one output, b, both are "std_logic".
+ 
+- Answer: 

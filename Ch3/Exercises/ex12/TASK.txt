@@ -1,0 +1,16 @@
+- Question:
+ Fill in the table on the right according to the VHDL description on the left: 
+ 
+    Signal c: std_logic_vector(3 downto 0);           +---+---+---+-----------+
+	Signal X: std_logic;                              |rst|Clk| X | C         |
+	                                                  +---+---+---+-----------+
+	Process(clk, rst) is begin                        | 1 | ↑ | 0 | 1011      |
+	if(rst = '1') then                                | 0 | ↑ | 1 | 0110      |
+	   c <= "1011";                                   | 0 | ↑ | 1 | ...       |
+	Elsif(clk'event and clk='1') then                 | 0 | ↑ | 0 | ...       |
+	   c <= c(2 downto 0) & (X xor c(3));             | 0 | ↑ | 0 | ...       |
+	End if;                                           | 0 | ↑ | 1 | ...       |
+	                                                  | 0 | ↑ | 1 | ...       |
+	End Process;                                      +---+---+---+-----------+
+ 
+- Answer: 

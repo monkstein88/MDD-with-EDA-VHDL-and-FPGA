@@ -1,0 +1,7 @@
+- Question:
+  The debounce circuit shown in section 4.3.4 has a generic map for "CYCLES". By default CYCLES := 8, which means an 8-cycle delay for the examination of debounce. Fig.4.19 shows the debounce circuit when CYCLES is 8. 
+  Change the CYCLES to 4, not by changing the "debounce.vhd" but by the generic map for component instantion. After compilation, use RTL viewer to see the hardware and compare it to that in Fig.4.19. Change the CYCLES   
+  to 12 and repeat the process to see hwo the circuit changes. 
+  
+  
+- Answer: 

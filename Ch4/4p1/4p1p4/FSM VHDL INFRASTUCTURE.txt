@@ -1,0 +1,2086 @@
+-- 4. DESIGN OF DIGITAL SYSTEMS 
+-- 
+-- This chapter introduces a method to design digital systems. Even though the design examples in this chapter are not yet very complex, we intentionally use the term "digital systems" to distinguish them from the conventional "digital circuits". 
+-- A digital system is built from RTL components and has at least two FSMs interacting wit each other. Furthermore a digital system actually exhibits complex behavior to fulfill the application requirements. The method of designing a digital 
+-- system can be summarized as follows: 
+--
+-- 1. Analyzing application/problem specifications and an examining hardware
+-- resource constraints to form an initial design idea.
+--
+-- 2.  Use a functional block diagram to depict how the major blocks of the digital
+-- system are connected and interacted with each others.
+--
+-- 3. Use a flowchart or a state diagram to clearly define the behavior of each FSM.
+-- Use high-level pseudo-codes if the behaviour is too complex for state diagrams.
+--
+-- 4, Use the VHDL codes to describe the system hierarchically by describing the
+-- major blocks of the digital system first.
+--
+-- 5. Use the EDA tool to synthesize the VHDL codes. Then make sure that the EDA
+-- tool produces the hardware as designed.
+--
+-- 6. Use a FPGA development board such as one of the Terasic's DE boards to
+-- realize the design and verify the functionalities of the digital system in
+-- real-life environment.
+--
+-- This method will be used throughout the rest of this book. Nevertheless, each design example is unique and may or may not employ all of the steps mentioned above. 
+--
+-- 4.1. Digital System Modeling
+--
+-- The first step in designing a complex digital system is to model the design and work out the solution to the given problem or design specificaitons. We will use a functional block diagram to illustrate how RTL components are 
+-- connected; especially the signal flow direction between components. As for the FSM, we will use the state diagram or the flowchart to depict the state transition or circuit behavior. This section will define the graphical 
+-- elements typically used in these modeling methods. 
+--
+-- 4.1.1. FUNCTIONAL BLOCK DIAGRAMS 
+--
+-- The functional block diagrams are literally made out of blocks that represent RTL components, FSMs or other digital circuits. The blocks are areas enclosed by straight lines and thus may have many sides; although we usually 
+-- like to use squares and rectangels. Table 4.1 shows the typcal graphical elements when drawing a functional block diagram. 
+--    
+--           
+--     +----------------------------------------+-----------------------------------------+
+--     | Block diagram elements                 | VHDL code                               |
+--     +----------------------------------------+-----------------------------------------+
+--     |           Top_level_name               |                                         |
+--     |         +-----------------+            | Top_level_name:                         |
+--     |         |                 |            | entity work.entity_name                 |
+--     |         |                 |            | port map(......, .......);              |
+--     | ------->|                 |-------->   |                                         |
+--     |         |                 |            |                                         |
+--     |         |                 |            |                                         |
+--     |         +-----------------+            |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                   U1                   | U1: entity work.ET port map(            |
+--     |           +---------------+            |    Xin => Zout,                         |
+--     |           |      ET       |            |    Xout => Zin );                       |
+--     |           |               |            |                                         |
+--     | Zout ---->|xin        xout|----> Zin   |                                         |
+--     |           +---------------+            |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                                        | Signal A: std_logic;                    |
+--     |                                        |                                         |
+--     |                 A                      |                                         | 
+--     |        --------------------->          |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |                                        | Signal A: std_logic_vector(3 downto 0); |
+--     |                                        |                                         |
+--     |                  A                     |                                         |
+--     |        ----------/---------->          |                                         |
+--     |                  4                     |                                         |
+--     |                                        |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--     |                                        |                                         |
+--     |        A            A                  | Signal A: std_logic_vector(3 downto 0); |
+--     |  ------/-----*-----/-----> Y           | Signal Y: std_logic_vector(3 downto 0); |
+--     |        4     |     4                   | Signal Z: std_logic_vector(1 downto 0); |
+--     |              | A(2:1)                  | ...                                     |
+--     |              *-----/-----> Z           | Y <= A;   Z<= A(2 downto 1);            |
+--     |                    2                   |                                         |
+--     |                                        |                                         |
+--     +----------------------------------------+-----------------------------------------+
+--                Table 4.1. Graphical elements for functional block diagrams.
+--
+--
+-- 4.1.2. STATE DIAGRAM
+--
+-- The state diagram consists of states (nodes) and transitions between (arcs). For FSMs we also need to specify the "power-up" reset condition. Note that the "clock" signal is implied and thus is not shown in the state diagram. 
+-- Table 4.2 shows the graphical elements for drawing a state diagram. 
+--
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    | State diagram elements                 | Meaning                                 | VHDL                                    |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |     ^     +--------------+             | The power-up reset and all the actions  | ....                                    |
+--    |    / \    |     Reset    |             | to be taken during reset.               | If(reset = '1') then                    |
+--    |   /rst\   |    actions   |             |                                         |    "reset actions" ....                 |
+--    |  +-----+  +--------------+             |                                         |                                         |
+--    |         \                              |                                         |                                         |
+--    |          \                             |                                         |                                         |
+--    | 	      v                            |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | A circle represents a "state" with      | Type state is (st1, ....)               |
+--    |              . . .                     | sate name "st1". State names are        |                                         |
+--    |            .       .                   | declared in an enumeration type.        |                                         |
+--    |           .   R1    .                  |                                         |                                         |
+--    |            .       .                   |                                         |                                         |
+--    |              . . .                     |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | An arc or a line with an arrow          | If(x='1') then ....                     |
+--    |                                        | represents a transition between states  |                                         |
+--    |          X = 1                         | based on the Boolean decision "x = 1?"  |                                         |
+--    |     ---------------->                  |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | Action typically consists of one        | ....                                    |
+--    |                                        | assignment or multiple parallel         | If(x='1') then                          |
+--    |         +--------------+               | assignments. Action must be associated  |    Pet <= dog;                          |
+--    |         |  pet <= dog; |               | with either a state or a transition     | ....                                    |
+--    |         +--------------+               | arc.                                    |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--                                      Table 4.2. Graphical elements for state diagrams.
+--
+-- 4.1.3. FLOWCHART 
+--
+-- Flowcharts are practically good in showing how decisions are made and where data/information are manupulated. A flowchart may not match the state diagram that describes the same behavior precisely. For example, we may perform 
+-- a multiple choice in one state, which will be depicted as having many outgoing "arcs" from one "state" in a state diagram. However, this will be shown as many decision diamonds in a flowchart. Flowchart format has a slightly 
+-- higher degree of freedom in modeling the circuit behavior. Table 4.3 shows the graphical eleemnts for drawing a flowchart. 
+--
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    | Flowchart elements                     | Meaning                                 | VHDL                                    |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                . . .                   |                                         |                                         |
+--    |              .       .                 | The power-up reset. All the actions to  | ....                                    |
+--    |             .  reset  .                | be taken during reset will be described | If(reset = '1') then                    |
+--    |              .       .                 | in a box immediately follows.           | ....                                    |
+--    |                . . .                   |                                         |                                         |
+--    |                  |                     |                                         |                                         |
+--    |                  |                     |                                         |                                         |
+--    |                  v                     |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |        . . .            |              |                                         |                                         |
+--    |      .       .          |              | A circle represents a "state" with      | None                                    |
+--    |     .  reset  .         v              | sate name "st1". State names are        |                                         |
+--    |      .       .        . . .            | declared in an enumeration type.        |                                         |
+--    |        . . .        .       .          |                                         |                                         |
+--    |          |         .  reset  .         |                                         |                                         |
+--    |          |          .       .          |                                         |                                         |
+--    |          v            . . .            |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |                                        |                                         |                                         |
+--    |                                        | The flow of actions.                    | None                                    |
+--    |                                        |                                         |                                         |
+--    |        ---------------->               |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--	  |                                        |                                         |                                         |
+--    |      +--------------------+            | We may specify more than one action in  | ....                                    |
+--    |      |                    |            | one box. The actions must occur in the  | Pet <= dog;                             |
+--    |      |     Pet <= dog;    |            | same clock cycle.                       | Food <= pizzal                          |
+--    |      |    Food <= pizza;  |            |                                         | Wait <= false;                          |
+--    |      |    Wait <= false;  |            |                                         | ....                                    |
+--    |      +--------------------+            |                                         |                                         |
+--    |                                        |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--    |             |                          |                                         |                                         |
+--    |             v                          | Booelean decision.                      | If(Boolean) then                        |
+--    |    -------------------                 |                                         |    True actions                         |
+--    |   /      Boolean      \ true           |                                         | Else                                    |
+--    |   \                   /--------*       |                                         |    False actions                        |
+--    |    -------------------         |       |                                         | End If;                                 |
+--    |             | false            |       |                                         | ....                                    |
+--    |             v                  v       |                                         |                                         |
+--    +----------------------------------------+-----------------------------------------+-----------------------------------------+
+--                                      Table 4.3. Graphical elements for flowcharts.
+--
+-- 4.1.4. FSM VHDL INFRASTUCTURE 
+--
+-- The FSM VHDL infrastructure has two distinct parts. The first part is the "enumeration type" and signal declaration right after the architecture declaration and before the "begin" of the architecture body. 
+--
+--    type state_type is (state1, state2, ..., stateN);
+--    signal State_variable : state_type;
+--
+--
+-- The second part is formed by combination of "IF-THEN" and "CASE-WHEN" statements.
+-- 
+--    FSM_infrastructure : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--          -- All statements that initialize the circuit upon reset
+--          -- including a statement to assign the 'first' state to
+--          -- the state variable.
+--       elsif(clock'event AND clock = '1') then
+--          case State_variable is
+--             when state1 =>
+--                -- All statements when the FSM is in state1
+--             when state2 =>
+--                -- All statements when the FSM is in state2
+--             ......
+--             when stateN =>
+--                -- Al statements when the FSM is in stateN
+--             when others =>
+--                State <= state1;
+--          end case;
+--       end if;
+--    
+--    end process;
+--
+-- When constructing multiplle FSMs, each FSM can be described in its own process There can be more than one "process" inside "architecture".
+--
+--    type state_type1 is (st1, st2, ..., stN);
+--    signal State1 : state_type1;
+--    
+--    type state_type2 is (s1, s2, ..., sN);
+--    signal State2 : state_type2;
+--    
+--    FSM1 : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--         ...
+--       elsif(clock'event AND clock = '1') then
+--          case State1 is
+--             when st1 =>
+--                ...
+--             when st2 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State1 <= st1;
+--          end case;
+--       end if;
+--    end process;
+--    
+--    
+--    FSM2 : process(clock,reset)
+--    begin
+--       if(reset = '1') then
+--         ...
+--       elsif(clock'event AND clock = '1') then
+--          case State2 is
+--             when st1 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State2 <= s1;
+--          end case;
+--       end if;
+--    end process;
+--
+-- Alternatively, multiple "CASE-WHEN" can co-exist inside an "IF-THEN" clause. Since both FSMs are operated on the same clock and reset signals, they can be described alternatively as follows.
+--
+--    FSM_1_and_2 : process(clock, reset)
+--    begin
+--       if(reset = '1') then
+--           ....
+--       elsif(clock'event AND clock = '1') then
+--          -----------------------------------
+--          --- FSM #1
+--          -----------------------------------
+--          Case State1 is
+--             when st1 =>
+--                ...
+--             when st2 =>
+--                ...
+--             when stN =>
+--                ...
+--             when others =>    -- Default case
+--                State1 <= st1;
+--          End Case;
+--          -----------------------------------
+--          --- FSM #2
+--          -----------------------------------
+--          Case State2 is
+--             when s1 =>
+--                ...
+--             when s2 =>
+--                ...
+--             when sN =>
+--                ...
+--             when others =>    -- Default case
+--                State2 <= st;
+--          End Case;
+--    
+--       end if;
+--    
+--    end process;
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

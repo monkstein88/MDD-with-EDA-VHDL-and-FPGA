@@ -1,0 +1,7 @@
+ Question/Problem: 
+   ESC (scan code = x"76") has been used in many applications to get user out of a bind. Therefore, we often consider "ESC" key as having a special place in the design. We may incorporate the "ESC" key into the 
+   Ticker Display design to serve as the "soft reset" key. By "soft reset" we mean that the result of hitting "ESC" key will reset most of the circuits back to their initial states. In this case, the keyboard 
+   related circuits are not reset by "ESC". Therefore "ESC" will reset only the "Ticker_Display" FSM and optionally the Slow Clock Generator.
+   
+ Solution/Answer:
+ 

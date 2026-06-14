@@ -1,0 +1,5 @@
+- Question:
+ What is the difference between the "integer" and the "unsigned" data types? What is the value range for a 32-bit "unsigned" number? What is the value range for a 32-bit "signed" number? 
+
+
+- Answer: 

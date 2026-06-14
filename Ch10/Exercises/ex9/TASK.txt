@@ -1,0 +1,52 @@
+-- Problem: 
+-- Re-write the following process using the "wait-until" statmenet. Since "wait-until" does not support the asynchronous reset description, simply ignore the "reset" actions in the original design. 
+-- 
+-- display_clock : PROCESS(clock_50, KEY(0)) 
+--    variable loopcount : integer range 0 to 200000;
+--    variable switchcount : integer range 0 to 15; 
+-- BEGIN 
+--    IF(KEY(0) = '0') THEN 
+--       loopcount := 0;
+--       switchcount := 0; 
+--       slow_clock <= '0'; 
+--    ELSIF(clock_50'event AND clock_50 = '1') THEN 
+--       if(loopcount > 199999) then 
+--          loopcount := 0; 
+--          if(switchcount >= UNSIGNED(SW(3 downto 0))) then 
+--             slow_clock <= not slow_clock;
+--             switchcount := 0;
+--          else 
+--             switchcount := switchcount + 1;
+--          end if;
+--       else 
+--          loopcount := loopcount + 1;
+--       end if;
+--    END IF;
+-- END PROCESS;
+--
+--
+-- Answer:
+--
+--  display_clock : PROCESS IS     
+--     variable loopcount : integer range 0 to 200000;
+--     variable switchcount : integer range 0 to 15; 
+--  BEGIN 
+--     WAIT UNTIL clock_50 = '1' 
+--        if(loopcount > 199999) then 
+--           loopcount := 0; 
+--           if(switchcount >= UNSIGNED(SW(3 downto 0))) then 
+--              slow_clock <= not slow_clock;
+--              switchcount := 0;
+--           else 
+--              switchcount := switchcount + 1;
+--           end if;
+--        else 
+--           loopcount := loopcount + 1;
+--        end if;
+--  END PROCESS;
+--
+--
+--
+--
+--
+--

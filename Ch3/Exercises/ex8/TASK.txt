@@ -1,0 +1,4 @@
+- Question:
+ The '+' also does not produce a carry output. How to describe a 4-bit adder with both a carry input and a carry output in VHDL using the '+' function?   
+	   
+- Answer: 

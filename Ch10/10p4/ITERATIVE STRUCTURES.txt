@@ -1,0 +1,504 @@
+-- 10. MORE ABOUT VHDL
+--
+-- In previous chapters, only part of VHDL features and statements were used in the design examples. This chapter will introduce the rest of the VHDL features and statements. The VHDL was first recognized as an IEEE standard in 1987,
+-- and was revised and finalized in 1993. There were some minor revisions publisshed in year 2000. Even though the FPGA was invented in mid-1980, it's popularity really took off in the 1990's. Primarily due to the increase of FPGA 
+-- size and thus is more useful for practical diigtal designs, as well as the advancement of the EDA software tools. When we compare these time lines, we will understand why so many VHDL features and statements in this chapter are 
+-- simulation related. Without FPGA, the almost immediate implementations and verifications of the digitial designs were not possible. Hence, simulation tools were essential in those days to make sure that the designs are correct  
+-- before embarking on the actual implementations. When the implementations took the form of application-specific integrated circuit (ASIC) or printed circuit board (PCB), the turnaround time is usually months.
+--
+-- VHDL was designed so that it can be used to not only describe digital circuits but, also to instruct the simulation process of the digital circuits. A VHDL simulator is a circuit simulator that takes VHDL codes for both circuit 
+-- descriptions and simulation instructions. Modern EDA tools, such as Quartus II, have different type of simulators. For example, the ModelSim-Altera (ModelSim-Intel) accompanied Quartus II is a netlist simulator. The VHDL code is
+-- first compiled by Quartus II to generate a "netlist" or a list of primitive components such as logic gates, and their interconnections. ModelSim will perform the circuit simulation based on that netlist. ModelSim also has a GUI to 
+-- allow designers to give simulation conditions and instructions. In this case, the ModelSim simulates the actual digital circuit with precise timing characteristics of the circuit when implementing using the target FPGA.
+--
+-- For modern digital designs, we need to make distinctions between the synthesizable and non-synthesizable VHDL features and statements. As already shown in this book, modern digital designers do not need to learn too many VHDL 
+-- features and statements before proceeding to use VHDL for complex digital designs. This is actually a good thing since the emphasis should alwyas be on the digital designs and the description language should simply be the communication 
+-- medium between the designers nad the EDA software tools. 
+--
+-- 10.1. COMPILER DIRECTIVES
+--
+-- Besides describing digital circuits, some VHDL statements are intended to communicate with the VHDL compiler. We will call these the "compiler directives", as these are commands to the compilers so the VHDL codes are properly processed. 
+-- In the early days of VHDL, some VHDL statements were designed to directly give commands not to compiler but to the circuit simulators. These are summarized in section 10.1.3. While thse statements are still valied, they are considered 
+-- "non-synthesizable". 
+--
+-- 10.1.1. ASSERT AND REPORT
+--
+-- VHDL provides some statements for compilation time actions. This is particularly useful when creating a parameterized reusable entity. User may inadvertently use a wrong (usually out of range) parameter for design intention. This 
+-- type of error may not be detected by the compiler, and thus may produce an unusable circuit. The "assert" statement will give users a warning during compilation time and may stop the compilation processs altogether. There are four 
+-- "severity" levels: 'note' , 'warning', 'error' and 'failure. If the "severity" clause is omitted, the default value is "error". This will give the compiler a clue to determine whether to stop the further processing. Predefined 
+-- sentences are shown in the compiler's information screen. So, another usage is simply to force the compiler to show on the infirmation screen that the "report "statement has been processed. 
+--
+--    Assertion_statement <= [label : ] assert condition 
+--                                     [ report expression ] [ severity expression ];
+--                           
+--    Report_statement <= [label : ] report expression [ severity expression ];
+-- 
+--    Type severity_level is (note, warning, error, failure);
+--
+--    assert divisor /= 0
+--           report "Divisor cannot be zero!";
+--            severity failure;
+--
+--
+--    assert(SAMPLE_RATE = 8 or SAMPLE_RATE = 32 or SAMPLE_RATE = 48 or SAMPLE_RATE = 96) 
+--          report "The selected sample rate was not supported."  
+--          severity error;
+--
+--
+-- The "condition" specified after "assert" must be false for the "report" and "severity" to be acted on by the compiler. This is somewhat in reverese of the regular use of Boolean relations in other statements. The second example above 
+-- is from the audio interface design from Chapter 8. In that case, we allow only four possible sample rate frequencies as listed. If the input "SAMPLE_RATE" does not match any one of them, the pre-define statement in "report" is printed 
+-- out by the compiler on the information window and the compilation process is stopped. 
+--
+-- 10.1.2. DATA RELATED 
+--
+-- The "access" type was defined similar to a pointer in high-level programming languages such that it is used to refer to other objects. The uses of "access" type are restricted to variables. This type is not synthesizable. 
+--
+--    Access_type_definition <= 
+--             access subtype_indication
+--
+--
+--    type days is (sun, mon, tues); 
+--    signal DOW : days; 
+--    type days_ptr is access days;
+--
+--
+-- VHDL has an "alias" declaration allowing designers to use alternate names for signals or variables. We have used this in previous chapters for clock and reset signals. 
+--
+--    Alias_declaration <= 
+--          alias alias_designator [ : subtype_indication ] is name [ signature ]; 
+--
+--    alias clock : std_logic is Clock_50;
+--    alias reset : std_logic is KEY(0);
+--
+-- A "subtype" is a restricted version of the "base type". For example, the "type" integer includes negative numbers, zero and positive numbers. Use "integer" as the base type, the subtype "natural" is defined as integer but with a limited 
+-- range of 0 to largest positive number. Similarly, a subtype "positive" is defined so it excludes 0.  In the following examples, "integer'high" means the highest values of "integer". The 'high suffix is called and attribute. We will see this 
+-- in the next section. 
+--
+--    Subtype_declaration <=   
+--           subtype identifier is subtype_indication; 
+--
+--
+--    Subtype_indication <= 
+--            [ resolution_function_name ] type_mark [ constraint ]
+--
+--    subtype NATURAL  is integer range 0 to integer'high; 
+--    subtype POSITIVE is integer range 1 to integer'high;
+--
+-- 10.1.3. SIMULATION RELATED 
+--
+-- The reserved word "after" in VHDL was used to specify the delay time for simulation purposes. There are two types of delay mechanism: inertial (default) and transport. Users may choose the use "reject" to specify different delay mechanism at 
+-- different times for the same assignment statement. 
+--
+--    Waveform_element <=
+--             value_expression [ after time_expression ];
+--
+--    Disconnect_specification <=
+--             disconnect guarded_signal_specification after time_expression 
+--
+--    Delay_mechanism <= 
+--             transport | [ reject time_expression ] inertial        
+--
+-- The "delay_mechanism" refers to the two timing models: transport and inertial. Briefly, "transport" means the delay time is associated with the signal transmission; and "inertial" means the delay time is associated with the logic gates or 
+-- circuits. The "intertial" delay model is the default. 
+--
+-- The following is an example of using the "after" to specify that 'D' will be assigned with "A and B" 100 [ns] later than 'C'. Quartus II will accept both statements without warning or error. However, Quartus II will produce identical circuits 
+-- for 'C' and 'D'. The "after" directive is simply ignored during synthesis becasue it is non-synthesizable. 
+--
+--    C <= A and B;
+--    D <= A and B after 100ns; 
+--
+-- Another simulation related reserved word is "postponed". "Postponed" can be used in many different places as shown below. Primarily, "postponed" instructs the VHDL simulator to not act on the VHDL statement until all signal transitions have 
+-- completed. These behaviors are not synthesizable. 
+--
+--    Concurrent_assertion_statement <=
+--               [ label : ] [ postponed ] assertion; 
+--
+--    Concurrent_procedure_call_statement <= 
+--               [ label : ] [ postponed ] procedure_call; 
+--
+--    Concurrent_signal_assignment_statement <= 
+--               [ label : ] [ postponed ] conditional_signal_assignment | 
+--               [ label : ] [ postponed ] selected_signal_assignment 
+-- 
+--    Process_statement <= 
+--               [ process label : ] [ postponed ] process [ (sensitivity_list) ] [ is ] 
+--                      process_declarative_part
+--               begin  
+--                      process_statement_part
+--               end [ postponed ] process [ process_label]; 
+--
+--
+-- 10.2. ATTRIBUTES
+-- 
+-- The VHDL defines a set of "attributes" for scalar and array data as well as signals and entities. Users may also define attributes using the following syntax: 
+--
+--    Attribute_declaration <= 
+--              attribute identifier : type_mark ; 
+--              
+--    Attribute_specification <= 
+--              attribute attribute_designator of entity_specification is expression ;
+--
+-- The usage of an attribute is to append an item name with apostrophe followed by the attribute name. For example, throughout the book we have been using "clock'event" to specify the edge triggered flip-flops. Here, "clock" is the item or signal 
+-- name, and 'event is the attribute name. According to the IEEE VHDL standard, there are many pre-defined attributes. We will divide them into four groups: for scalar types, for array types, for signals, and for entities. The "entity" in this 
+-- case refers to any design unit not necessary the top-level entity. The attributes are particularly useful when writing functions or procedures for packages. In that case, many parameters are unknown until the future users specify them at the 
+-- time of use. For example, the '+' functions in "numeric_std" is written so that addition for any word length is possible and thus attributes are used to determine type and word length during compilation time. Some attributes, particularly those 
+-- in the signal group with reference to time, were designed for VHDL simulators. 
+--
+-- 10.2.1. FOR SCALAR TYPES 
+--
+-- +----------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- |   Attributes   |  Kind      |  Result Type       | Result                                                                                       |
+-- +----------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- | T'Base         | Type       | The base type of T | Only as the prefix of another attribute: T'base'left                                         |
+-- | T'Left         | Value      | Same type as T     | The left bound of T                                                                          |
+-- | T'Right        | Value      | Same type as T     | The right bound of T                                                                         |
+-- | T'High         | Value      | Same type as T     | The upper bound of T                                                                         |
+-- | T'Low          | Value      | Same type as T     | The lower bound of T                                                                         |
+-- | T'Ascending    | Value      | Booelan            | True if T is defined with an ascending range; false otherwise                                |
+-- | T'Image(X)     | Function   | String             | The string representation of value X                                                         |
+-- | T'Value(X)     | Function   | The base type of T | The name of type T                                                                           |
+-- | T'Pos(X)       | Function   | Integer            | The position number of X                                                                     |
+-- | T'Val(X)       | Function   | The base type of T | The value whose position number is integer X                                                 |
+-- | T'Succ(X)      | Function   | The base type of T | The value whose position number is integer X + 1                                             |
+-- | T'Pred(X)      | Function   | The base type of T | The value whose position number is integer X - 1                                             |
+-- | T'Leftof(X)    | Function   | The base type of T | The value to the left of X in the range of T                                                 |
+-- | T'Rightof(X)   | Function   | The base type of T | The value to the right of X in the range of T                                                |
+-- +----------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+--
+-- 10.2.2. FOR ARRAY TYPES 
+--
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- |   Attributes       |  Kind      |  Result Type       | Result                                                                                       |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- | A'Left             | Function   | Type of index of A | Left bound of the range of A                                                                 |
+-- | A'Left(N)          | Function   | Type of index of A | Left bound of the N-th index range of A                                                      |
+-- | A'Right            | Function   | Type of index of A | Right bound of the range of A                                                                |
+-- | A'Right(N)         | Function   | Type of index of A | Right bound of the N-th index range of A                                                     |
+-- | A'High             | Function   | Type of index of A | The upper bound of the range of A                                                            |
+-- | A'High(N)          | Function   | Type of index of A | The upper bound of the N-th index range of A                                                 |
+-- | A'Low              | Function   | Type of index of A | The lower bound of the range of A                                                            |
+-- | A'Low(N)           | Function   | Type of index of A | The lower bound of the N-th index range of A                                                 |
+-- | A'Range            | Range      | Type of index of A | Range of A'Left to A'Right (ascending) or A'Left downto A'Right (descending)                 |
+-- | A'Range(X)         | Range      | Type of index of A | Range of A'Left(N) to A'Right(N) or A'Left(N) downto A'Right(N) (descending)                 |
+-- | A'Reverse_Range    | Range      | Type of index of A | Range of A'Left to A'Right (ascending) or A'Left to A'Right (descending)                     |
+-- | A'Reverse_Range(X) | Range      | Type of index of A | Range of A'Left(N) downto A'Right(N) (ascending) or A'Left(N) to A'Right(N) (descending)     |
+-- | A'Length           | Value      | Integer            | Number of values in the range of A                                                           |
+-- | A'Length(N)        | Value      | Integer            | Number of values in the N-th index range of A                                                |
+-- | A'Ascending        | Value      | Boolean            | True if A is defined with an acending range; false otherwise                                 |
+-- | A'Ascending(N)     | Value      | Boolean            | True if the N-th index in A is defined with an ascending range; false otherwise              |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+--
+-- 10.2.3. FOR SIGNALS
+--
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- |   Attributes       |  Kind      |  Result Type       | Result                                                                                       |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+-- | S'Delay[(T)]       | Signal     | The base of type S | The T unit of time delayed version of S (default T = 0)                                      |
+-- | S'Stable[(T)]      | Signal     | Boolean            | True if S does not have an event occur in T unit of time; false otherwise (default T = 0)    |
+-- | S'Quiet[(T)]       | Signal     | Boolean            | True if S has been quiet for T unit of time; false otherwise (default T = 0)                 |
+-- | S'Transaction      | Signal     | Bit                | The bit value toggles each simulation cycle when S is active                                 |
+-- | S'Event            | Function   | Boolean            | True if an event has occurred on S; false otherwise                                          |
+-- | S'Active           | Function   | Boolean            | True if S is active in current simulation cycle; false otherwise                             |
+-- | S'Last_Event       | Function   | Time               | The amount of time that has elapsed since last event on S                                    |
+-- | S'Last_Active      | Function   | Time               | The amount of time that has elapsed since S was last active                                  |
+-- | S'Last_Value       | Function   | The base type of S | The previous value of S                                                                      |
+-- | S'Driving          | Function   | Boolean            | True if current value of driver for S is determined by a null transaction; true otherwise    |
+-- | S'Driving_Value    | Function   | The base type of S | Current value of driver for S in the current process                                         |
+-- +--------------------+------------+--------------------+----------------------------------------------------------------------------------------------+
+--
+-- 10.2.4. FOR ENTITIES 
+--
+-- +--------------------+------------+--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+-- |   Attributes       |  Kind      |  Result Type       | Result                                                                                                                                                                            |
+-- +--------------------+------------+--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+-- | E'Simple_Name      | Value      | String             | The simple name, character literal, or operator symbol of the named entity                                                                                                        |
+-- | E'Instance_Name    | Value      | String             | A string describing the hierarchical path starting at the root of the design hierarchy and descending to the named entity, including the name of instantiated design entities     | 
+-- | E'Path_Name        | Signal     | String             | A string describing the hierarchical path starting at the root of the design hierarchy and descending to the name entity, excluding the name of the instantiated design entities  |
+-- +--------------------+------------+--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+--
+-- 10.3. SYNTHEZIABLE STATEMENTS
+--
+-- 10.3.1 COMBINATIONAL STATEMENTS
+--
+-- In VHDL, all sequential statements must be inside a process. Therefore, sequential circuits in all the examples in this book naturally form identifiable boundaries. All FSMs in this book were designed with their own process and thus the FSMs 
+-- can be referred to with their process labels. For combinational circuits, there is no such language restrictions. Concurrent statements can occur anywhere and everywhere except inside the process. The sequence in which concurrent statements 
+-- are listed has no consequence as the concurrent statements were describing synthesizable circuits with no time reference. However, in VHDL, we may use the "block" to put together relevant combinational circuits and make it identifiable design
+-- unit. In the examples in this book, this is usually done by creating a separate entity in a separate file and then uses it as a component in the hierarchical design, e.g. sevenseg.vhd. 
+--
+--    Block_statement <=
+--           [ block_label : ]
+--           block [ (guard_expression) ] [ is ]
+--                    block_header
+--                    block_declarative_part 
+--           begin 
+--           block_statement_part 
+--           end block [ block_lable ]; 
+--
+-- Compare the syntax for "block" with that for "process" in Chapter 2, Section 2.3.4, we see that they are almost identical. Of course, only concurrent statements are allowed inside a block and only sequential statements are allowed inside a process. 
+-- Each process has a sensitivity list list for a list of signal names that the sequential circuit will respond to. For "block" there is a "guard_expression" to specify the condition in which the signal assignments inside the block will be carried out. 
+-- However, since such "guard_epression" is actually non-synthesizable, the VHDL compiler will usually ignore it and simply realize in the hardware all the concurrent statemenets within the "block". Therefore, a "block" is useful for designers to quickly 
+-- identify a particular group of combinational circuits but has no impact on the actual hardware realizations. The following VHDL codes declare two blocks with thtree concurrent statements. Both blocks have guard conditions depend on an input 'C'. 
+-- Fig.10.1 shows the RTL view of the synthesis results by Quartus II. Obviously, the guard conditions were ignored and the three concurrent statements were synthesized as if no guard condition exists. Note that in Fig.10.1, input 'C' was not connected. 
+--
+--    testing1 : block(C = '0') is 
+--    begin 
+--       D <= A and B when Z = '0' else 
+--            A xor B;              
+--       F <= X and Y;
+--
+--    testing2 : block(C = '1') is 
+--    begin 
+--       E <= X or Y;
+--    end block;
+--   
+--
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                   .......................
+--                                  
+--          Fig.10.1. RTL view of the synthesis results of the VHDL codes with two "block".
+--
+-- In all the examples throughout this book, component instantions were described using the "entity" statement to directly refer to the component in the design project folder "work". Formally, component instantiation requires two parts: first a component 
+-- declaration in the architecture body declarative part (same place for the signal declarations), and then the component instantiation with generic map and port map inside the architecture body. 
+--
+--    Component_declaration <= 
+--         component identifier [ is ] 
+--             [ local_generic_clause ]
+--             [ local_port_clasue ]    
+--         end component [ component_simple_name ];
+--
+--    Component_instantiation_statement <= 
+--         Instantiation_label : instantiated_unit 
+--             [ generic_map_aspect ] 
+--             [ port_map_aspect ]
+--
+-- As shown in the example VHDL codes below, the "component_declaration" is essential identical to the "entity" declaration for that component except for replacing the keyword "entity" with "component". The instantiation part is almost identical to the 
+-- method used throughout this book. Fig.10.2  shows the RTL view of the interconnections to the two components: "sevenseg" and "debounce" as described. 
+--
+--    architecture book of ch10 is 
+--       signal KEYIN : std_logic; 
+--
+--       component sevenseg is port 
+--          ( ain  : in  std_logic_vector(3 DOWNTO 0);
+--            aout : out std_logic_vector(6 DOWNTO 0) 
+--          ); 
+--       end component sevenseg; 
+--       
+--       component debounce is 
+--          generic(
+--             CYCLES : natural := 8
+--          );
+--          port(  
+--             pin    : in std_logic; 
+--             output : out std_logic; 
+--             clk    : in std_logic
+--          );
+--       end component debounce; 
+--    begin
+--       display0 : sevenseg port map(
+--          ain  => SW(2 downto 0) & KEYIN; 
+--          aout => hex0 );
+--       debounce_circuit : debounce 
+--          generic map (CYCLES => 8) 
+--          port map( 
+--             pin => KEY(3), 
+--             output => KEYIN, 
+--             clock => clock);
+--    end architecture book; 
+--
+--                                      .......................
+--                                      .......................                 
+--                                      .......................                 
+--                                      .......................                 
+--                                      .......................                 
+--                                      .......................
+--                                      .......................
+--                                      .......................
+--                                      .......................
+--                                      .......................
+--                                     
+--             Fig.10.2. RTL view of two components: sevenseg and debounce forming the top-level design.
+--
+-- A synthesizable concurrent statement not used before is "WITH-SELECT-WHEN". This statement is similar to "WHEN-ELSE" and essentially is used to describe the same class of multiplexer circuits. The formal definition of this statement is: 
+--
+--    Selected_signal_assignment <= 
+--          with expression select 
+--                 target <= options selected_waveforms;
+--
+--    Selected_waveforms <= 
+--          { waveform when choices, }
+--            waveform when choices
+--
+-- Compared to "WHEN-ELSE", this statement is restricted to only allowing the same signal for the decision making, i.e. the selecting signal for the multiplexer. Unlike the "WHEN-ELSE" statement where we may leave the last assignment 
+-- (waveform) unspecified and thus becoming the "default" choice, this statement must fully specify all possible selections for Quartus II. However, reserved word "others" may be used to sum up all unspecified conditions. Some VHDL compilers
+-- may react to the use of "others" differently as this is not explicitly defined in the formal definition. For Quartus II, the complete list of possible selections for the "WITH-SELECT-WHEN" statement was based on the binary values, i.e. 
+-- four possible selections for a 2-bit sleecting signals, etc. However, for "WHEN-ELSE" statement, Quartus II will consider the 9-value "std_logic" signal and insist that 81 selections are pssobile for a 2-bit selecting signal. One final  
+-- difference is that the "ELSE" in "WHEN-ELSE" statement implies decoding priority. As such, layers of multiplexers are used to realize the prioritized selection, as we have seen in several previous examples. However, for "WITH-SELECT-WHEN", 
+-- all possible sections are specified and thus a 2^N -to- 1 multiplexer is used for the N-bit selecting signal. Following VHDL codes describe the same multiplexer circuit using these two statements, respectively. Fig.10.3 shows the RTL view 
+-- of the synthesized circuits with the above noted differences. The last selection of "WITH-SELECT-WHEN" in the following example may be "11" or simply "others". 
+--
+--    With S select 
+--       D <= A and B when "00", 
+--         <= A and C when "01",
+--         <= A or  B when "10", 
+--         <= A or  C when "11"; -- others 
+--     
+--    E <= A and B when S = "00" else 
+--         A and C when S = "01" else 
+--         A or  B when S = "10" else 
+--         A or  C;
+--
+--                                                            
+--                                                               .......................
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                            
+--      Fig.10.3. RTL view of the same multiplexer circuit described by using "WITH-SELECT-WHEN" for output 'D' and by using "WHEN-ELSE" for output 'E'.
+--
+--
+-- 10.3.2. SEQUENTIAL STATEMENTS 
+--
+-- The "WAIT" statement is a sequential statement and should only be inside a process. When using the "WAIT" statement, the process is not allowed to have a sensitivity list, because the "WAIT" statement has its own sensitivity clause. Hence, 
+-- "WAIT" must be the only statement in a process, i.e. other statements "IF", "CASE", etc., must be inside a "WAIT" statement not the other way around. As shown below, "WAIT" has three types of sensitivity clause options. The "WAIT-ON" is  
+-- essentially the same as listing the signal names in a process's sensitivity list. The "WAIT-FOR" or "wait" statmeent is not synthesizable ue to the use of "time_expression".
+--
+--    wait_statment <= 
+--        [ label : ] wait [ on signal_name {, ...} ]
+--                         [ until condition ]
+--                         [ for time_expression ];
+--
+-- The "WAIT-UNTIL" is synthesizable but with limitation. Because "WAIT" statement cannot be included inside an "IF" statement, there is no way to describe the asynchronous reset actions as before. The following VHDL codes describe two 4-bit binary 
+-- counters: one using the "IF" statement, and the other with the "WAIT-UNTIL" statement. The first counter example has an asyncrhonous reset, as in the same example in Chapter 3. Counter example 2 uses a "WAIT" statement and thus has no reset. 
+-- Fig.10.4 shows the two counters are essentially identical except for the "reset".
+--
+--    Counter_Example1: Process(clock, reset) 
+--    begin 
+--       if(reset = '1') then 
+--          count1 <= x"0"; 
+--       elseif(clock'event and clock = '1') then 
+--          count1 <= count1 + 1;
+--       end if;
+--    end process; 
+--
+--   
+--    Counter_Example2: Process is   
+--    begin 
+--       wait until clock = '1'; 
+--          count2 <= count2 + 1;
+--    end process; 
+--
+--
+--                                                               .......................
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                            
+--      Fig.10.4. RTL view of two 4-bit binary counters. Count1 uses the "IF" statmenet with asynchronous reset. Count2 uses the "WAIT" statment ans has no reset. 
+--
+-- The following example shows the use of an "IF" statement to describe a syncrhonous reset. Because the "IF" statement to reset "count2" must be inside the "WAIT", only synchronous reset can be described. Fig.10.5 shows that such syncrhonous reset  
+-- is actually realized by using multiplexers to select an all 0's input to the 4-bit register "count2". 
+--
+--    Counter_Example2A: Process is 
+--    begin 
+--       wait until clock = '1'; 
+--         if(reset = '1') then count2 <= x"0"; 
+--         else count2 <= count2 + 1;
+--         end if; 
+--    end process; 
+--
+--                                                               .......................
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................                 
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                               .......................
+--                                                            
+--      Fig.10.5. RTL view of two 4-bit binary counters. Count1 is the same as in Fig.10.4. Count2 uses the "WAIT" statements with synchronous reset implemented using multiplexers.
+--
+--
+-- 10.3.3. CONFIGURATION SPECIFICATIONS 
+--
+-- VHDL provided a "configuration" declaration to specify the binding of componenent instance to design entities. A design entity may, in theory, have many architecture bodies to describe different approaches of implementations. This is why "architecture" 
+-- must have a name or an identifier so it can be distinguished from other architectures for the same entity. Configuration specifications allows designers to specify which architecture to use for the entity. However, for most VHDL compiler, such as Quartus 
+-- II, only one "architecture obdy" is allowed for one entity. Therefoe, we never use "configuration" in the examples throughout this book. 
+--
+--    configuration_declaration <=
+--       configuration identifier of entity_name is 
+--          configuration_declarative_part
+--          clock configuration 
+--       end [ configuration ] [ configuration_simple_name ]; 
+--
+-- 
+-- 10.4. ITERATIVE STRUCTURES 
+--
+-- Many digital circuts and systems may have repeated or iterative structures, also known as cascaded or systolic arrays. A well-known example is the ripple-carry adder that uses 1-bit full adders as building blocks. In this case, VHDL uses "generate" 
+-- statements to conviniently describe more such structures. There are three of "generate" statements and each will have a "generation_statement_body" as below; which consists of VHDL concurrent statements. 
+--
+--    generate_statement_body <= 
+--       [ { block_declarative_body } 
+--       begin ]
+--          { concurrent_statement } 
+--       [ end [ alternative_lable ] ; ]
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

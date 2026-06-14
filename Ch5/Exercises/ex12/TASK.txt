@@ -1,0 +1,6 @@
+ Question/Problem: 
+  The design from Problem 11 now accepts "ON" as a command to turn on LEDR(0) and "OFF" as another command to turn off LEDR(0). Modify the design so it is more "flexible" or "generic" so that LEDR(0) is turned on by
+  a pre-defined two-letter word and is turn off by a three-letter word. We may define the two commands as "constant" and can be changed befoe the circuit is compiled.  
+  
+ Solution/Answer:
+ 

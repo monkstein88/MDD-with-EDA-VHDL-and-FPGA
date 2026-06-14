@@ -1,0 +1,5 @@
+- Question:
+ The VHDL code that produces the circuit in Fig.3.19 declared both A and B as "std_logic_vector(3 downto 0)". What will the circuit look like if A and B are both changed to "unsigned" type? Note that the "numeric_std" will have to be used,
+ and that the Boolean relations are now functions from the "numeric_std" package isntead of the "std_logic_1164" package. 
+ 
+- Answer: 

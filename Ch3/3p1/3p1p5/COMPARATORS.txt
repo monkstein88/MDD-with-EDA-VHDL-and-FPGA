@@ -1,0 +1,1140 @@
+-- 3. RTL DIGITAL DESIGNS 
+--
+-- This chapter introduces RTL combinatorial and sequential components, as well as basic design techniques. The puprose here is twofold: (1) getting familiar with the building blocks of modern diigal designs; and (2) learning how to use VHDL 
+-- to describe these building blocks. There is no one-to-one correspondance between a RTL component and a particular VHDL statements. Therefore, often several alternatives are presented for one component. 
+-- 
+-- Digital circuits can be roughly divided into two groups: combinatorial and sequential. Combinational digital circuits have their outptuts changed as soon as their inputs have changed. On the other hand, sequential circuits are governed by 
+-- a master clock such that the output changes occcur only at the rising edge, or falling edge, of the master clock. Also, the outputs will depend not only on the inputs but also the current state the circuit is in. A typical digital system 
+-- consits of both combinational and sequential circuits. 
+--
+-- 3.1. Combinational RTL Components 
+-- 
+-- Combinational RTL components include, but are not limited to, multiplexers, adders, comparators, decoders and encoders. These components, having well established definitions, will be used later as building blocks for the more complex digital 
+-- designs. 
+--
+-- 3.1.1. SIGNALS AND NUMBERS  
+--
+-- Any signal in a digital system has only two possible values. At the physical level these two values are represented by high and low voltage levels, respectively. Early digital designs sometimes referred to them as 'H" and 'L'. In modern 
+-- digital designs, we refer to these two values as '0' and '1'. Conventionally, low voltage level is '0' and high voltage level is '1'. For negative logic, the definition is reversed. Normally, '0' means inactive and '1' is active. Howerver, 
+-- the KEYs on the DE boards are active-low, meaning that when the pushbutton is pressed the signal goes from '1' to '0'. The DE boards' SWs are connected as active-high. This is shown in Fig. 3.1. In these cases, '0' and '1'  are not numbers 
+-- but mere symbols to distinguish the two states in a digial system. 
+-- 
+--      Vdd / 
+--         /|
+--          *-------------------*
+--          |                   |
+--         +-+                  |
+--         | |                  |
+--         | | R                |
+--         | |                  |
+--         +-+                  |
+--          |                   * (toggle-SW)           
+--          |                             +------+
+--          *--------< KEY         /*-----|      |---------- SW 
+--          |                     /       +------+
+--          |                   *             R
+--        | *                   |
+--       <|   (push-BTN)        |
+--        | *                   |
+--          |                   |
+--          |                   |
+--          *-------------------*
+--          |
+--        --+--
+--         ---  GND
+--          - 
+-- 
+--    Fig 3.1. Active-low KEY and active-high SW. 
+-- 
+-- Since '0' and '1' are also the values for binary number systems, we often use a number to represent the digital values of a group of signals. For instance, A(3 downto 0) <= x"C" means that A(3) = '1', A(2) = '1', A(1) = '0' and A(0) = '0'. This 
+-- type of representations can be easily confused with using a group of signals to actually represent a number for arithmetic manipulations. In VHDL, the signals that are used for controls or activations of other circuits are defined as "std_logic" 
+-- or "std_logic_vector", based on the IEEE library package "std_logic_1164". The signals to simply indicate the two potential states are defined as "boolean" type with values: true or false. If a group of wires or flip-flops is holding a number, 
+-- then they should be defined as either "signed" or "unsigned" type, based on the IEEE library package "numeric_std". The "signed" data assumes the 2's complement format. The package "numeric_std" provides many arithmetic, shift and rotate functions 
+-- (operators) for the signed and unsigned data types.   
+--
+-- 3.1.2. MULTIPLEXERS 
+-- 
+-- Multiplexers are essentially a selector circuit with multiple inputs to choose from. A set of selecting signals is used to select the desired input as the multiplexer's output. Fig.3.2. shows an 8-bit 4-to-1 multiplexer; meaning that the signal 
+-- "Sel" is used to choose which of the four inputs, A, B, C or D, will be assigned to the output W. All signals: A, B, C, D and W are 8-bit in width. At this level we are not concerned about how multiplexers are constructed, but how they may be used 
+-- as a basic building block. As we have seen in previous chapter that VHDL statement "WHEN-ELSE" may be used to describe a multiplexer. However, the "IF-THEN" or "CASE-WHEN" statement may also be used to describe a multiplexr. However, the "IF-THEN" 
+-- or "CASE-WHEN" statement may also be used to describe circuits built with multiplexers, except that flip-flops are also inolved. For example, the multiplexer in Fig. 3.2 can be described as 
+--
+--    
+--    W <= A when Sel = "00" else 
+--         B when Sel = "01" else 
+--    	   C when Sel = "10" else 
+--    	   D;
+--                                                      A --------\    	 
+--                   +---+                                         \
+--         A ---/--->| 00 \                             B ------\   |
+--              8    |     \                                     \  *       
+--         B ---/--->| 01 M |                      \              *  \         
+--              8    |    U |---/---> W     |=======\                 \*------------- W
+--         C ---/--->| 10 X |   8           |=======/             *        
+--              8    |     /                       /             /  *        
+--         D ---/--->| 11 /^                            C ------/   |
+--              8    +---+ |                                       /
+--                         |                            D --------/
+--             Sel----/----*
+--                    2
+-- 
+--     Fig.3.2. An 8-bit 4-to-1 Multiplexer is equivenetl to a four position selector
+-- 
+-- 
+--                   +---+              
+--         A ---/--->| 00 \             
+--              8    |     \            
+--         B ---/--->| 01 M |        G         +---+   
+--              8    |    U |-------------/--->| 00 \  
+--         C ---/--->| 10 X |             8    |     \ 
+--              8    |     /         H ---/--->| 01 M |
+--         D ---/--->| 11 /^              8    |    U |----/-----> W
+--              8    +---+ |         J ---/--->| 10 X |    8
+--                         |              8    |     / 
+--             Sel----/----*         K *--/--->| 11 /^ 
+--                    2                |  8    +---+ | 
+--                                     |             |
+--                   +---+\            |             / 2
+--         E ---/--->| 0 M \           |             |            
+--                   |   U  |----------*             |
+--         F ---/--->| 1 X /                       team
+--                   +---+/^ 
+--                         |
+--                         |
+--        grp -------------*
+-- 
+--    Fig.3.3 Multi-layer or hierarchical multiplexer structure implies selecting signals priorities. 
+-- 
+-- Multiplexers may be used in a hierarchical fashion to realize prioritized selection. For example, the circuit in Fig.3.3 shows that the selecting signal "team" for the multiplexer at the second layer has the highest priority. Only when "team" = "00" 
+-- then the signal "Sel" may make its contribution to the selection of the inputs. When "team" = "00", the signal "grp" is ingored since its value has no consequence to the output selection at this time. The "WHEN-ELSE" statement could be used to 
+-- describe this circuit in VHDL. The first approach here is to use one "WHEN-ELSE" statement to describe one multiplxer in Fig.3.3: 
+-- 
+--    -- Multi-layer or hierarchical multiplexer structure implies selecting signals priorities.    
+--    G <= A when Sel = "00" else 
+--         B when Sel = "01" else 
+--    	   C when Sel = "10" else 
+--    	   D;
+--    K <= E when grp = '0' else 
+--         F;
+--    W <= G when team = "00" else 
+--         H when team = "01" else 
+--    	   J when team = "10" else 
+--    	   K;
+--    	 
+-- The above three statements precisely describe the circuit in Fig.3.3 as it is drawn. Since the descriptions are about the hardware construction and connections, the sequence in which these three statements are written down has no consequence. This  
+-- is a crucial difference between the hardware description language and the software programming language. In this first approach, we need to create two intermediate signals: G and K for the two multiplexers at the first layer. 
+-- 
+--                     ...............
+--                     ...............
+--                     ...............
+--                     ...............
+--                     ...............
+--                     ...............
+--                     ...............
+--                     ...............
+--    
+--       Fig. 3.4 The RTL view of the circuit created by Quartus II after compilation. There are seven multiplexers: one labeled 'K', three labeled 'G', and another three labeled as 'W'. 
+--
+-- Fig.3.4 is the RLT view after the VHDL code was compiled by Quartus II and the hardware was created. The 4-to-1 multiplexer is constructed from three 2-to-1 multiplexers. Also comparators are used for all the boolean relations specified in the VHDL 
+-- codes. Otherwise, the circuit looks similar to what we have intended in Fig.3.3. This design uses 42 logic elements (LEs).
+--
+-- We may describe the entire circuit without the hierarchical structure: 
+-- 
+--    -- The hierarchical structure from the above example has been "clollapsed" or "unrolled"
+--    W <= A when team = "00" and Sel = "00" else
+--         B when team = "00" and Sel = "01" else
+--	       C when team = "00" and Sel = "10" else
+--	       D when team = "00" and Sel = "11" else
+--	       H when team = "01" else 
+--	       J when team = "10" else 
+--	       E when team = "11" and grp = '0'  else
+--	       F;
+--	       
+-- In this second approach, the actual hierarchical structure shown in Fig.3.3 has been "collapsed" or "unrolled" to a straightforwad description. The implied priority is implemented using the boolean "and" in addition to the "ELSE" in the statement. 
+-- Fig.3.5 shows the RTL view of the hardware generated after the VHDL code has been compiled. In this case, we cannot see any resemblance to the original design in Fig.3.3. However, we should note that the circuit functions are identical to that in 
+-- Fig 3.4 and this circuit also uses 42 LEs.
+-- 
+--                  ...............
+--                  ...............
+--                  ...............
+--                  ...............
+--                  ...............
+--                  ...............
+--                  ...............
+--                  ...............
+-- 
+--    Fig. 3.5 The RTL view of the compilation result from the "collapsed" VHDL code. Note that thefive AND gates are created in the circuit that correspond to the five "and" operators in VHDL code.
+-- 
+--    
+--                   +---+              
+--         A ---/--->|00  \             
+--              8    |     \            
+--         B ---/--->|01  M |        G         +---+            
+--              8    |    U |-------------/--->|00  \           
+--         C ---/--->|10  X |             8    |     \          +-------+
+--              8    |     /         H ---/--->|01  M |         |       |
+--         D ---/--->|11  /^              8    |    U |----/--->|D     Q|---/---> W 
+--              8    +---+ |         J ---/--->|10  X |    8    |       |   8
+--                         |              8    |     /          |       |
+--             Sel----/----*         K *--/--->|11  /^      *-->|>      |
+--                    2                |  8    +---+ |      |   |  CLR  |
+--                                     |             |      |   +-------+
+--                   +---+\            |             / 2    |       ^ 
+--         E ---/--->|0  M \           |             |      |       |
+--                   |   U  |----------*             |      |       | 
+--         F ---/--->|1  X /                       team    clk     reset
+--                   +---+/^ 
+--                         |
+--                         |
+--        grp -------------*
+--    
+--    Fig.3.6 The same circuit as in Fig.3.3 but with registered output.
+-- 
+-- If the output of the multiplexer circuit is registered, as shown in Fig.3.6, then we will describe the circuit inside a VHDL "process" and use the "IF-ELSIF-THEN" or the "CASE-WHEN" sequential statement. In VHDL, we do not explicitly describe 
+-- a flip-flop or a register. By using the sequential statements inside a process, registers are implied for the signals. For example, in the VHDL code below, tbe upper level "IF-ELSIF" is used to describe that all flip-flops or registers have 
+-- their asyncrhonous reset from "reset", and their trigger on the rising edge of "clock". In this example VHDL code, there are three IF statemnts inside the upper level "IF-ELSIF" structure; each describing a multiplexer in Fig.3.6.
+--    
+--    -- Multiplexer circuit is registered (clocked) inside a process 
+--    ...
+--    ...
+--    SIGNAL G,K : std_logic_vector(7 downto 0); -- 
+--    ...
+--       Figure_3_7 : PROCESS(clock, reset)
+--       BEGIN
+--          IF(reset = '1') THEN -- Upper level IF_ELSIF
+--             W <= x"00";
+--          ELSIF(clock'event and clock = '1') THEN
+--             
+--    		 -- MUX #1
+--    		 IF(Sel = "00") THEN -- Multiplexer to generate G
+--    		    G <= A;
+--    		 ELSIF(Sel = "01") THEN 
+--    		    G <= B;
+--    		 ELSIF(Sel = "10") THEN 
+--    		    G <= C;
+--    		 ELSE 
+--    		    G <= D;
+--    		 END IF;
+--    		 -- MUX #2
+--    		 IF(grp = '0) THEN -- Multiplexer to generate K
+--    		    K <= E;
+--    		 ELSE 
+--    		    K <= F;
+--    		 END IF;
+--    		 -- MUX 3
+--    		 IF(team = "00") THEN -- Multiplexer to generate W
+--    		    W <= G;
+--    		 ELSIF(team = "01") THEN 
+--    		    W <= H;
+--    		 ELSIF(team = "10") THEN 
+--    		    W <= J;
+--    		 ELSE 
+--    		    W <= K;
+--    		 END IF;
+--    		 	 
+--          END IF;
+--       END PROCESS;
+--       
+-- Fig.3.7 shows the RTL view of the hardware generated by Quartus II after the compilation of the above VHDL code. In this case, signals G and K are defined outisde the process, but inside the architecture body. Therefore, registers were created for 
+-- G and K, as shown in Fig.3.7. This creates an unintended problem since the output will need two clock cycles to reach the register for W. When the input is inserted to the circuit, at the next rising edge of the "clock", registers G and K are 
+-- updated but not the register W. The new output will take another rising edge to be loaded to register W. Therefore, this is not a correct description of the circuit in Fig.3.6, because in the original design, the output should be present at register 
+-- W only after one clock cycle. The problem lies in the declaration of intermediate signals G and K. In the original design, these signals are intended to connect the two multiplexers without register. To correctly describe the circuit in Fig.3.6 in  
+-- VHDL we must declare G and K as the variables inside the process. 
+-- 
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--            ......................................................
+--  
+--  Fig.3.7 Circuit created by the VHDL code in process "Figure_3_7"; registers are incorrectly created for G and K.
+-- 
+-- Following VHDL code is detical to the previous description except that G and K are now declared as variables inside the process. Note that the declarations occur after the "process" and before the "begin". Since G nad K are now "variables" not 
+-- "signals", we must use ":=" instead of "<=" for assignments. The compiler will recognize that G and K are merely used to indicate the wiring between multiplexers and thus will not create registers for them. The RTL view of the hardware after compilation 
+-- is shown in Fig.3.8. This is a correct description of the original design shown in Fig.3.6. 
+-- 
+--    -- So to correctly describe the circuit, without this double clock buffering/waiting, we must
+--    -- declare G and K as variables inside the process. In this way, G and K will be used to indicate
+--    -- wiring between multiplexers and thus will not create registers for them.
+--    
+--       Figure_3_8 : PROCESS(clock, reset)
+--          VARIABLE G, K : STD_LOGIC_VECTOR(7 downto 0); -- For variables we must use := for assignments
+--       BEGIN
+--          IF(reset = '1') THEN -- Upper level IF_ELSIF
+--             W <= x"00";
+--          ELSIF(clock'event and clock = '1') THEN
+--             
+--    		 -- MUX #1
+--    		 IF(Sel = "00") THEN -- Multiplexer to generate G
+--    		    G := A;
+--    		 ELSIF(Sel = "01") THEN 
+--    		    G := B;
+--    		 ELSIF(Sel = "10") THEN 
+--    		    G := C;
+--    		 ELSE 
+--    		    G := D;
+--    		 END IF;
+--    		 -- MUX #2
+--    		 IF(grp = '0) THEN -- Multiplexer to generate K
+--    		    K := E;
+--    		 ELSE 
+--    		    K := F;
+--    		 END IF;
+--    		 -- MUX 3
+--    		 IF(team = "00") THEN -- Multiplexer to generate W
+--    		    W <= G;
+--    		 ELSIF(team = "01") THEN 
+--    		    W <= H;
+--    		 ELSIF(team = "10") THEN 
+--    		    W <= J;
+--    		 ELSE 
+--    		    W <= K;
+--    		 END IF;
+--    		 	 
+--          END IF;
+--       END PROCESS;	 
+-- 
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--               ......................................................
+--     
+--     Fig.3.8 Circuit created by the VHDL code process "Figure_3_8"; in this description, only one register is created for the output. 
+-- 
+-- Of course, we may discard the use of G and K altogether and describe the circuit function directly from the three inputs: "Sel", "team" and "grp". The following VHDL code actually has two layers of "IF-THEN" statements inside the upper level "IF-ELSIF" 
+-- for the clock and reset. The first layer of "IF" statement performs a "multiple choice" based on signal "team". When "team" = "00", the second layer "IF" statement is used to perform the next level of multiple choice based on signal "Sel". Similarly
+-- when "team" = "11", implied by the "ELSE", the second layer "IF" is used to choose based on "grp". 
+-- 
+--     Figure_3_9 : PROCESS(clock, reset)  
+--     BEGIN
+--        IF(reset = '1') THEN -- Upper level IF_ELSIF
+--           W <= x"00";
+--        ELSIF(clock'event and clock = '1') THEN
+--    	     IF(team = "00") THEN
+--    	        IF(Sel = "00") THEN -
+--    	          W := A;
+--    	        ELSIF(Sel = "01") THEN 
+--    	          W := B;
+--    	        ELSIF(Sel = "10") THEN 
+--    	          W := C;
+--    	        ELSE 
+--    	          W := D;
+--    	        END IF;
+--    	     ELSIF(team = "01") THEN
+--    	        W <= H;
+--    	     ELSIF(team = "10") THEN
+--              W <= J;
+--           ELSE
+--              IF(grp = '0') THEN 
+--                 W <= E;
+--              ELSE 
+--                 W <= F;
+--              END IF;			  		 	 
+--           END IF;
+--        END IF;
+--     END PROCESS;	 
+-- 
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--           ......................................................
+--       
+--       Fig.3.9 Circuit created by the VHDL code in process "Figure_3_9" 
+-- 
+-- The final case is using CASE-WHEN statement to be used for the multiplexor desctiption:
+--  
+--    MUX_CASE : PROCESS(clock, reset)  
+--    BEGIN
+--       IF(reset = '1') THEN -- Upper level IF_ELSIF
+--          W <= x"00";
+--       ELSIF(clock'event and clock = '1') THEN
+--          CASE team IS
+-- 		    WHEN "00" =>
+-- 			   IF(Sel = "00") THEN
+-- 			      W <= A;
+-- 			   ELSIF(Sel = "01") THEN 
+-- 			      W <= B;
+-- 			   ELSIF(Sel = "10") THEN
+-- 			      W <= C;
+-- 			   ELSE
+-- 			      W <= D;
+-- 			   END IF;
+-- 			WHEN "01" =>
+-- 			   W <= H;
+-- 			WHEN "10" =>
+-- 			   W <= J;
+-- 			WHEN "11" =>
+-- 			   IF(grp = '0') THEN
+-- 			      W <= E;
+-- 			   ELSE 
+-- 			      W <= F;
+-- 			WHEN OTHERS =>
+-- 			   null;
+--       END IF:
+--    END PROCESS;	 
+-- 
+-- 3.1.3. ADDERS 
+-- 
+-- When a group of wires or signals is treated as a number, we may perform arithmetic functions on that number. The fundamentaal arithmetic circuit is the added, and the most basic building book of an adder is a one-bit full adder (FA), as 
+-- shown in Fig.3.10. The Boolean functions of an FA: ( S: sum, Cout: carry-out, Cin: carry-in)
+--
+--    S = X (+) Y (+) Cin                              (3.1)
+--    Cout = X(*)Y + X(*)Cin + Y(*)Cin                 (3.2)
+-- 
+-- The n-bit ripple-carry adder is constructed using n FAs, as shown in Fig.3.11. This organization is known as "ripple-carry" because the carry signal from one bit position is propagated to the next bit position in a ripple-like fashion. 
+-- There are many other well-known adder organization,s such as carry look-ahead adders, carry-skip adders, carry-select adders, etc. Here we will focus only on the ripple-carry adders for its simplicity. Also, this is the type of adders
+-- being described in the "numeric_std" package. Altera's (Intel's) FPGA were all designed with special wirings for the carry "ripples". Altera (Intel) provides a library called LPM to take advantage of such built-in structure. When using 
+-- the '+' function in the "numeric_std" package. Quartus II will recognize it and realize the adder with this built-in structure. 
+--
+-- 
+--                                                                                 X3     Y3             X2     Y2             X1     Y1             X0     Y0
+--               |      |                                                          |      |              |      |              |      |              |      |
+--               |      |    FA                                                    |      |              |      |              |      |              |      |           
+--               v      v                                                          v      v              v      v              v      v              v      v
+--            +------------+                                                    +------------+        +------------+        +------------+        +------------+
+--            |  X      Y  |                                                    |            |        |            |        |            |        |            |
+--            |            |                                                    |            |   C2   |            |   C1   |            |   C0   |            |
+--    <-------|Cout     Cin|<--------                                C3 <-------|     FA     |<-------|     FA     |<-------|     FA     |<-------|     FA     |<-------- Cin 
+--            |            |                                                    |            |        |            |        |            |        |            |
+--            |      S     |                                                    |            |        |            |        |            |        |            |
+--            +------------+                                                    +------------+        +------------+        +------------+        +------------+
+--                   |                                                                 |                     |                     |                     |
+--                   |                                                                 |                     |                     |                     |
+--                   |                                                                 |                     |                     |                     |
+--                   v                                                                 v                     v                     v                     v
+--                                                                                     S3                    S2                    S1                    S0        
+--    Fig.3.10. One-bit full adder.                                                     Fig.3.11. A 4-bit ripple-carry adder built from four FAs. 
+--                                                  
+--                                                  
+-- We may describe the FA using its Boolean equations as below and save it as "FA.vhd". We will use this FA later to construct a 4-bit ripple-carry adder as in Fig.3.11. Fig.3.12 shows the RTL view of the circuit created after the FA.vhd is 
+-- compiled. Note that the circuit is generated exactly as described. 
+-- 
+--    -- The most basic one is a one-bit full adder (FA)   
+--    -- S = X xor Y xor Cin
+--    -- Cout = X*Y + X*Cin + Y*Cin
+--    
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    
+--    ENTITY FA is 
+--      PORT(
+--        Ci : IN STD_LOGIC;
+--    	X  : IN STD_LOGIC;
+--    	Y  : IN STD_LOGIC;
+--    	S  : OUT STD_LOGIC;
+--    	Co : OUT STD_LOGIC;
+--      );
+--    END ENTITY;
+--    
+--    ARCHITECTURE EX1 OF FA is 
+--    BEGIN
+--       S  <= X xor Y xor Ci;   
+--       Co <= (X and Y) or (X and Ci) or (Y and Ci);
+--    END ARCHITECTURE;
+--
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 ......................................................
+--                                 
+--       Fig.3.12 One-bit full adder produced by Quartus II based on the Boolean equations described in FA.vhd
+-- 
+-- The 4-bit adder, as depicted in Fig.3.11, may be described using the structural VHDL description as shown below. The "FA.vhd" shown earlier is used as the building block and the VHDL component instantiation is used. In this VHD description, 
+-- the component is instantiated using the "entity" statement. The component "work.fa" is referred to the FA.vhd (note that VHDL is case insensitive) that has been saved om the project directory or folder.  
+--
+--    -- Crearte the 4-bit adder, by instantiating the "FA" entity/component,   
+--    -- in the work directory
+--    
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    
+--    ENTITY Add4b IS
+--       PORT(
+--          Ci : IN   STD_LOGIC;
+--    	  X  : IN   STD_LOGIC_VECTOR(3 downto 0);
+--    	  Y  : IN   STD_LOGIC_VECTOR(3 downto 0);
+--    	  S  : OUT  STD_LOGIC_VECTOR(3 downto 0);
+--    	  C3 : OUT  STD_LOGIC
+--       );
+--    END ENTITY;
+--    
+--    
+--    ARCHITECTURE example of Add4b IS
+--       SIGNAL C0, C1, C2 : STD_LOGIC;
+--    BEGIN
+--       fa0 : ENTITY work.FA PORT MAP(Ci, X(0), Y(0), S(0), C0);
+--       fa1 : ENTITY work.FA PORT MAP(C0, X(1), Y(1), S(1), C1);
+--       fa2 : ENTITY work.FA PORT MAP(C1, X(2), Y(2), S(2), C2);
+--       fa3 : ENTITY work.FA PORT MAP(C2, X(3), Y(3), S(3), C3);
+--    END ARCHITECTURE;
+-- 
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  
+--       Fig.3.13 RTL view of a 4-bit ripple-carry adder built from four FA components. 
+-- 
+-- Next, we will create a 4-bit adder/subtractor with signal "\ADD/SUB" as the control: "\ADD/SUB" = '0' for addition and "\ADD/SUB" = '1' for subtraction. The operation X - Y will be performed as X + (-Y). When "\ADD/SUB" = '1', we will generate 
+-- -Y from Y; or perform a 2's complement on Y. The 2's complement can be obtained by a bit-by-bit inversion and then add '1' to 'Y'. This is usually done by using XOR gates as shown in Fig.3.14. The signal "\ADD/SUB" is also fed to the original 
+-- (the first in the chain) carry input to provide the add '1' for the 2's complement operation. This means that this adder/subrractor not longer has a carry input. 
+--
+--
+--                  X3    Y3              X2    Y2              X1    Y1              X0    Y0   
+--                  |     |               |     |               |     |               |     |    
+--                  |     |               |     |               |     |               |     |
+--                  |     |  *------------+-----+--*------------+-----+--*------------+-----+--*---------*--< \ADD/SUB
+--                  |     |  |            |     |  |            |     |  |            |     |  |         |
+--                  |     |  o            |     |  o            |     |  o            |     |  o         |
+--                  |   +-----+           |   +-----+           |   +-----+           |   +-----+        |
+--                  |    \XOR/            |    \XOR/            |    \XOR/            |    \XOR/         |
+--                  |     \_/             |     \_/             |     \_/             |     \_/          |
+--                  |      |              |      |              |      |              |      |           |
+--                  |      |              |      |              |      |              |      |           |
+--                  v      v              v      v              v      v              v      v           |
+--               +------------+        +------------+        +------------+        +------------+        |
+--               |            |        |            |        |            |        |            |        |
+--               |            |   C2   |            |   C1   |            |   C0   |            |        |
+--    C3 <-------|     FA     |<-------|     FA     |<-------|     FA     |<-------|     FA     |<-------* 
+--               |            |        |            |        |            |        |            |
+--               |            |        |            |        |            |        |            |
+--               +------------+        +------------+        +------------+        +------------+
+--                      |                     |                     |                     |
+--                      |                     |                     |                     |
+--                      |                     |                     |                     |
+--                      v                     v                     v                     v
+--                      S3                    S2                    S1                    S0        
+--
+--
+--                     Fig.3.14. A 4-bit adder/subtractor based on a -4bit ripple-carry adder
+-- 
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    
+--    ENTITY Add_Sub_4b IS
+--       PORT(
+--         Add_Sub : IN  STD_LOGIC;
+--    	   X       : IN  STD_LOGIC_VECTOR(3 downto 0);
+--    	   Y       : IN  STD_LOGIC_VECTOR(3 downto 0);
+--    	   S       : OUT STD_LOGIC_VECTOR(3 downto 0);
+--    	   C3      : OUT STD_LOGIC
+--       );
+--	  END ENTITY;
+--    
+--	  ARCHITECTURE example OF Add_Sub_4b IS
+--	     SIGNAL C0, C1, C2 : STD_LOGIC;
+--	  BEGIN
+--	    -- Note that the 'xor' operation is declared/utilized directly in the PORT MAP
+--	     fa0 : ENTITY work.FA PORT MAP(Add_Sub, X(0), Y(0) xor Add_Sub, S(0), C0);
+--	     fa1 : ENTITY work.FA PORT MAP(C0     , X(1), Y(1) xor Add_Sub, S(1), C1);
+--	     fa2 : ENTITY work.FA PORT MAP(C1     , X(2), Y(2) xor Add_Sub, S(2), C2);
+--	     fa3 : ENTITY work.FA PORT MAP(C2     , X(3), Y(3) xor Add_Sub, S(3), C3);
+--	  END ARCHITECTURE;
+--	
+-- This VHDL code also uses the component instantiations as before except that the wirings were differrent. The XOR gates are declared directly inside the "port map". The hardware created from the compilation of such VHDL code is shown Fig.3.15. 
+--	
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  
+--       Fig.3.15 RTL view of a 4-bit adder/subtractor based on a 4-bit ripple-carry adder. 
+--
+-- The VHDL package "numeric_std" in the IEEE library provides several functions for the operator '+' for different combinations of input data types, such as additions for unsigned and unsigned number, unsigned and natural numbers, signed and signed 
+-- numbers, etc. The VHDL codes will simply use '+' as if it is an operator, it is the compiler's job to pick the appropriate function to use. The following VHDL codes show the use of the '+' function from the "numeric_std" package to generate a 4-bit
+-- adder. Note that: (1) the "use" clause to include "numeric_std" package; (2) the signals X, Y and S are defined as "unsigned" since "numeric_std" supports only "signed", "unsigned" or integer data types; and (3) there is no carry input and carry 
+-- output. 
+-- 
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    USE IEEE.NUMERIC_STD.ALL;
+--    
+--    ENTITY Add_Sub_STD_4b IS
+--     PORT(
+--       Add_Sub : IN  STD_LOGIC;
+--       X       : IN  UNSIGNED(3 DOWNTO 0);
+--       Y       : IN  UNSIGNED(3 DOWNTO 0);
+--       S       : OUT UNSIGNED(3 DOWNTO 0);
+--     );
+--    END ENTITY;
+--    
+--    ARCHITECTURE example OF Add_Sub_STD_4b IS
+--    BEGIN
+--       S <= (X + Y) WHEN Add_Sub = '1' ELSE
+--            (X - Y);
+--    END ARCHITECTURE example;
+-- 
+-- The following code shows another possible way to use "numeric_std". In this case the signals X, Y and S are defined as "std_logic_vector" as before. Conversion function is used to convert X and Y from "std_logic_vector" to "signed" for the '+' function. 
+-- Of course, since the sum return from the '+' function is also of "signed" type, another conversion function is used to convert it back to "std_logic_vector" so it can be assigned to S. Here we intentionally use "signed" type to give a different example 
+-- from the first VHDL version. We may use "unsigned" type in the following VHDL as well. 
+-- 
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    USE IEEE.NUMERIC_STD.ALL;
+--    
+--    ENTITY Add_Sub_STD_4b IS
+--     PORT(
+--       Add_Sub : IN   STD_LOGIC;
+--       X       : IN   STD_LOGIC_VECTOR(3 DOWNTO 0);
+--       Y       : IN   STD_LOGIC_VECTOR(3 DOWNTO 0);
+--       S       : OUT  STD_LOGIC_VECTOR(3 DOWNTO 0)
+--     );
+--    END ENTITY;
+--    
+--    
+--    ARCHITECTURE example OF Add_Sub_STD_4b IS
+--    BEGIN
+--     S <= std_logic_vector(signed(X) + signed(Y)) WHEN Add_Sub = '0' ELSE
+--          std_logic_vector(signed(X) - signed(Y));
+--    END ARCHITECTURE;
+-- 
+-- 
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  
+--       Fig.3.16 RTL view of a 4-bit adder/subtractor using '+' and '-' functions from the "numeric_std" package.
+-- 
+-- Fig.3.16 shows the RTL view of the design based on the VHDL "numeric_std" package's '+' and '-' functions. First, indentical circuit was created from both versions of VHDL codes above. This means that whether data type is "signed" or "unsigned", the 
+-- same adder circuit is generated, bacuase the addition/subtraction operation is identical for signed or unsigned numbers. The difference is in the number range that they represent: a 4-bit unsigned number ranges from 0 to 15, but a 4-bit signed number 
+-- ranges from -8 to +7. Secondly, the '-' operator or subtraction is alos realized using an adder in Fig.3.16. Specifically, "Add0" in Fig.3.16 performs subtraction while "Add1" performs addition. Note the bubble inserted for the Y input to "Add0" that 
+-- indicatee inversion of logic levels. This is exactly the same design we have seen in Fig.3.14 to negate Y in a 2's complement operation.
+-- 
+-- In Chapter 10, we will show how the '+' function is described in the "numeric_std" package. At this point, we must point out that at the lowest level, the same Boolean equations for a full adder were used. The difference is that Quartus II was able 
+-- to recognize this as an "adder" and use the pre-defined "adder" structure. 
+-- 
+-- The final example here shows the use of Altera's (Intel's) LPM (library of parametereized module). Here we demonstrate another way to instantiate component: first declare the component inside the architecture body before the "begin" and then use the
+-- "port map" to complete the wirings. Note that the inclusion of "library lpm" and "use lpm.all" so as to get access to the Altera's (Intel's) LPM components. Fig.3.17 shows the hardware created using the Altera's (Intel's) "LPM_ADD_SUB" component. 
+-- 
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    USE IEEE.NUMERIC_STD.ALL;
+--    
+--    LIBRARY LPM;
+--    USE LPM.ALL;
+--    
+--    ENTITY Add_Sub_LPM_4b IS
+--     PORT(
+--       Add_Sub  : IN   STD_LOGIC;
+--       X        : IN   STD_LOGIC_VECTOR(3 DOWNTO 0);
+--       Y        : IN   STD_LOGIC_VECTOR(3 DOWNTO 0);
+--       S        : OUT  STD_LOGIC_VECTOR(3 DOWNTO 0);
+--       C3       : OUT  STD_LOGIC
+--     );
+--    END ENTITY;
+--    
+--    ARCHITECTURE example OF Add_Sub_LPM_4b IS
+--      
+--      COMPONENT lpm_add_sub
+--      GENERIC(
+--        lpm_direction     :  STRING;
+--    	lpm_hint          :  STRING;
+--    	lpm_represenation :  STRING;
+--    	lpm_type          :  STRING;
+--    	lpm_width         :  NATURAL
+--      );
+--      PORT(
+--        dataa             : IN  STD_LOGIC_VECTOR(3 DOWNTO 0);
+--        add_sub           : IN  STD_LOGIC;
+--        datab             : IN  STD_LOGIC_VECTOR(3 DOWNTO 0);
+--        cout              : OUT STD_LOGIC;
+--        result            : OUT STD_LOGIC_VECTOR(3 DOWNTO 0)	
+--      );
+--      END COMPONENT;
+--      
+--    BEGIN
+--      -- 4-bit adder/substractor using Altera's (Intel's) "LPM_ADD_SUB" component.
+--      lpm_add_sub_component : lpm_add_sub 
+--      GENERIC MAP(
+--         lpm_direction => "unused",
+--    	 lpm_hint => "one_input_is_CONSTANT=NO,Cin_used=NO",
+--    	 lpm_representation => "SIGNED",
+--    	 lpm_type => "LPM_ADD_SUB",
+--    	 lpm_width => 4
+--      )
+--      PORT MAP(
+--        dataa => X, 
+--    	add_sub => not add_sub,
+--    	datab => Y,
+--    	cout =>  C3,
+--    	result => S
+--      );
+--    
+--    END ARCHITECTURE;
+-- 
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  
+--       Fig.3.17. RTL view of a 4-bit adder/subtractor using Altera's (Intel's) "LPM_ADD_SUB" component
+-- 
+-- 
+-- 3.1.4. MULTIPLIERS (and DIVIDERS)
+-- 
+-- Traditionally, multipliers (and dividers) are not considered RTL components due to their hardware complexity. Here we are dealing with array of parallel multipliers that did not need multiple steps or cycles to complete as in serial multipliers. 
+-- An array or parallel multiplier is a large combinational circuit with extremely complex hardware. However in modern digital designs we may freely use multipliers in the circuits because we will get help (there is built-in support) from both the 
+-- EDA software rtool and from the FPGAs. Altera's (Intel's) FPGAs are all coming with built-in multipliers; each multiplier block consists of two 9-bit  multipliers and can be configured as one 18-bit multiplier. From the EDA side, the 
+-- "numeric_std" package provides '*' functions for describing multiplications (and '/' functions for describing divisions) for signed and unsigned numbers. The EDA software tool will recognize the description , when using the '*' function (or the 
+-- '/' function) nad use the built-in multiplier (or divider) structure. 
+-- 
+-- Following VHDL code shows the creation of an unsigned multiplier and a signed multiplier. The conversion functions are used as before to create the two different versions of multipliers. An 8-bit multiplier has two 8-bit inputs and output a 
+-- 16-bit product. Fig.3.18 shows the RTL view of the multiplier hardware. Since built-in multipliers are used, we will not see the gate level schematics but mere RTL multiplier symbols. 
+--
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    USE IEEE.NUMERIC_STD.ALL;
+--    
+--    ENTITY Mul_STD_8b IS
+--       PORT(
+--         X : IN  STD_LOGIC_VECTOR(7 DOWNTO 0);
+--         Y : IN  STD_LOGIC_VECTOR(7 DOWNTO 0);
+--         P : OUT STD_LOGIC_VECTOR(15 DOWNTO 0);
+--         Q : OUT STD_LOGIC_VECTOR(15 DOWNTO 0)
+--       );
+--    END ENTITY;
+--    
+--    ARCHITECTURE example OF Mul_STD_8b IS
+--    BEGIN
+--        P <= STD_LOGIC_VECTOR(unsigned(X) * unsigned(Y));
+--        Q <= STD_LOGIC_VECTOR(signed(X) * signed(Y));
+--    END ARCHITECTURE;
+-- 
+-- 
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  
+--       Fig.3.18. RTL view of two 8-bit multipliers using the "numeric_std" multiplication '*' function.
+-- 
+--
+-- 3.1.5. COMPARATORS 
+-- 
+-- Comparators are important RTL components for making Boolean decisions. When comparing two signals or numbers, there are six possible Boolean relations: 
+--
+--   •  =  : equals; two numbers match exactly. 
+--   • /=  : not equal; two numbers do not match. 
+--   •  >  : greater than; the first number is greater than the second number. 
+--   • >=  : greater than or equal to. 
+--   •  <  : less than; the first number is less than the second number. 
+--   • <=  : less than or equal to; this symbol is exactly the same as the assignment but use in different place.
+--   
+-- The following VHDL code uses a "WHEN-ELSE" statement to demonstrate the use of these six relations in the VHDL description. As this is only to demonstrate the use of six Boolean relations, this VHDL code does not describe any useful circuit. 
+-- Fig.3.19 shows the RTL view of the hardware created from the compilation of the VHDL code. First, the six multiplexers are arranged in a cascaded fashioned since "WHEN-ELSE" statement implies the priorities of the order in which the six 
+-- Boolean relations were described. Second, we see that only two RTL comparators are used: "Equal" and "Less_Than". We may summarize them as followings: 
+--
+--   •  =  : realized using a RTL "Equal" component. 
+--   • /=  : using "Equal" in a negative logic fashion; note the inversion "bubble" for the slecting signal to the second multiplexer from the left. 
+--   •  >  : "A > B" is realized as "B < A" therefore "Less_Than" component is used. 
+--   • >=  : "A >= B" us reakuzed as "B <= A". The "Less_Than_2" component is a "Less_Than" component with "CIN" = '1' to realize "less than or equal to" function. Essentially, "B < A+1" is performed instead. 
+--   •  <  : "A < B" is realized using a "Less_Than" component.  
+--   • <=  : "A <= B" is realzied with a "LEss_Than" component with "CIN" = '1'. 
+-- 
+--    -- Use WHEN-ELSE statements  to demonstrate the use of these six relations, this
+--    -- is not really a useful circuit, it is just as an example.
+--    LIBRARY IEEE;
+--    USE IEEE.STD_LOGIC_1164.ALL;
+--    
+--    ENTITY Comp_combinational IS
+--       PORT(
+--         X, Y, Z : IN  STD_LOGIC_VECTOR(3 DOWNTO 0);
+--         S       : OUT STD_LOGIC_VECTOR(3 DOWNTO 0);
+--         A, B    : IN  STD_LOGIC_VECTOR(3 DOWNTO 0)
+--       );
+--    END ENTITY;
+--    
+--    ARCHITECTURE example OF Comp_combinational IS
+--    BEGIN
+--       S <= X      WHEN  A  = B ELSE
+--            Y      WHEN  A /= B ELSE
+--            Z      WHEN  A >  B ELSE
+--            not X  WHEN  A >= B ELSE
+--            not Y  WHEN  A <  B ELSE
+--            not Z  WHEN  A <= B ELSE
+--            X;
+--    END ARCHITECTURE;
+-- 
+-- 
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  ......................................................
+--                  
+--       Fig.3.19. RTL view illustrating how Boolean relations are transalted to hardware comparators. 
+-- 
+-- As we have seen before, if the output is registered, we must use the seqeuntial VHDL statements such as the "IF-THEN" statement. Following is the sequential version of the same demonstration circuit described above using the sequeintial 
+-- VHDL statement. Of course, since we are dealing with sequential circuits, we need to add clock and reset signals for the registers. Fig.3.20 shows the circuit created after compilation. Except for the register for the output, the circuit 
+-- is identical to that in Fig.3.19, the combination logic version. 
+-- 
+--    -- IF the output is registered (clocked circuit), we must use sequential VHDL
+--    -- statmenets such as "IF-THEN" statements. Also clock and reset signals for
+--    -- the registers.
+--    ENTITY Comp_sequential IS
+--       PORT(
+--         X, Y, Z      : IN  STD_LOGIC_VECTOR(3 DOWNTO 0);
+--         S            : OUT STD_LOGIC_VECTOR(3 DOWNTO 0);
+--         A, B         : IN  STD_LOGIC_VECTOR(3 DOWNTO 0);
+--         clock, reset : IN  STD_LOGIC
+--       );
+--    END ENTITY;
+--    
+--    ARCHITECTURE example OF Comp_sequential IS
+--    BEGIN
+--    
+--      Sequential_example : PROCESS(clock, reset)
+--      BEGIN
+--        IF(reset = '1') THEN
+--            S <= x"0";
+--        ELSIF(clock'event and clock = '1') THEN
+--          IF(A = B) THEN
+--            S <= X;
+--          ELSIF(A /= B) THEN
+--            S <= Y;
+--          ELSIF(A >  B) THEN
+--            S <= Z;
+--          ELSIF(A >= B) THEN
+--            S <= not X;
+--          ELSIF(A <  B) THEN
+--            S <= not Y;
+--          ELSIF(A <= B) THEN
+--            S <= not Z;
+--          ELSE
+--            S <= X;
+--          END IF;
+--    
+--        END IF;
+--      END PROCESS;
+--    
+--    END ARCHITECTURE;
+-- 
+--
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                ......................................................
+--                
+--     Fig.3.20. RTL view illustrating how Boolean relations are realized using hardware comparators.
+--
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+-- 
+--
+-- 
+-- 
+--
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+-- 
+-- 
+-- 
+--
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+-- 
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--
+--

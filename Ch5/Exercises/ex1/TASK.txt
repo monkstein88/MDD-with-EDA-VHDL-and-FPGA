@@ -1,0 +1,5 @@
+ Question/Problem: 
+ On the De1-SoC and the DE2-115 boards, there are two PS/2 ports. The second PS/2 ports are PS2_CLK2 and PS2_DAT2. Without modifying "keyboard.vhd", how to connect a PS/2 to this second PS/2 port? 
+ 
+ Solution/Answer:
+ 

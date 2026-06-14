@@ -1,0 +1,5 @@
+- Question:
+ The use of '*' will directly invoke the use of the FPGA's built-in multiplier. Fig.3.18 shows that a "signed multiplier" is created when the inputs are "signed", and a "multiplier" is used when the inputs are "unsigned". 
+ What type of multiplier will be created when bot inputs are integrs? 
+ 
+- Answer: 

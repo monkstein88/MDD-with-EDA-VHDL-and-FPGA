@@ -1,0 +1,20 @@
+ Functional Block Diagrams (FBD) will be used to illustrate how RTL components are
+ connected; especially the signal flow direction between components.
+
+
+FBDs:
+ FBDs are literally made out of blocks that represent RTL components , FSMs or
+ other digital circuits
+
+FSMs:
+State diagrams consist of states (nodes) and transitions between states (arcs).
+For FSMs, we also need to specify the "power-up" reset condition. Note that the
+"clock" condition is implied and thus is not shown in the state diagram.
+
+Flowcharts:
+They are particularly good in showing how decisions are made and where data/
+information are manipulated. A flowchart may not match the state diagram that
+describes the same behaviour precisely. For example, we may perform a multiple
+choice in one state, which will be depicted as having many outgoing "arcs" from
+one "state" in a state diagram. However , this will be shown as many decision
+diamonds in a flowchart.

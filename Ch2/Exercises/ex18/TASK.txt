@@ -1,0 +1,32 @@
+- Question:
+ Complete the VHDL code below according to the block diagram. 
+	
+	displayA: entity work.sevenseg port map(_______________,_____________);
+	
+	displayB: entity work.sevenseg port map(_______________,_____________);
+	
+	Cat <= _______________ when _____________ else _______________; 
+	
+	
+	                        +-------------------+
+					        |     sevenseg      |
+	a1 ----------/--------->| ain          aout |------/----> hex0
+	             4          |                   |      7
+	                        +-------------------+
+					           
+					           
+	 W ------------*           
+				   |           
+	         +---\ |           
+	a2 --/-->| 0  \v	    +-------------------+   
+	     4   |   M \   Cat  |     sevenseg      |   
+	         |   U  |---/-->| ain          aout |------/----> hex1       
+	         |   X /    4   |                   |      7
+	a3 --/-->| 1  /         +-------------------+
+	  	 4	 +---/
+	
+	
+	
+	
+	
+- Answer: 
